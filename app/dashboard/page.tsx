@@ -89,9 +89,9 @@ export default function DashboardPage() {
           </Link>
         </motion.div>
 
-        {/* Stat cards */}
+        {/* Stat cards — responsive: 4-col desktop, 2-col mobile */}
         <motion.div variants={fadeUp} initial="hidden" animate="show" transition={{delay:0.05}}
-          style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:14,marginBottom:20}}>
+          className="stat-row" style={{marginBottom:20}}>
           {statCards.map((s,i)=>(
             <div key={i} className="card" style={{padding:'18px 16px',textAlign:'center'}}>
               <div style={{fontSize:'1.5rem',marginBottom:6}}>{s.icon}</div>
@@ -148,7 +148,7 @@ export default function DashboardPage() {
         <motion.div variants={fadeUp} initial="hidden" animate="show" transition={{delay:0.15}}
           style={{marginBottom:32}}>
           <h3 style={{fontSize:'0.85rem',fontWeight:700,color:'#9CA3AF',textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:12}}>Quick Links</h3>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
+          <div className="quick-links-grid">
             {quickLinks.map(l=>(
               <a key={l.id} id={l.id} href={l.url} target="_blank" rel="noopener noreferrer"
                 className="card"

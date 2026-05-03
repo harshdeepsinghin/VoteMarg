@@ -66,7 +66,6 @@ export default function HomePage() {
             <span style={{fontSize:'1.15rem',fontWeight:900,color:'#111827'}}>
               Vote<span style={{color:'var(--saffron)'}}>Marg</span>
             </span>
-            <span style={{fontSize:'0.65rem',fontWeight:700,color:'#9CA3AF',border:'1px solid #E5E7EB',padding:'1px 6px',borderRadius:4}}>BETA</span>
           </Link>
           <div style={{display:'flex',alignItems:'center',gap:6}}>
             <Link href="/learn" className="btn btn-ghost" id="nav-learn">Learn</Link>
@@ -107,7 +106,7 @@ export default function HomePage() {
               <strong style={{color:'#111827'}}>Step by step. In your language.</strong>
             </motion.p>
 
-            <motion.div variants={fadeUp} style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
+            <motion.div variants={fadeUp} className="hero-ctas">
               <Link href="/onboarding" className="btn btn-primary btn-lg" id="hero-cta-start"
                 style={{boxShadow:'var(--shadow-saffron-lg)'}}>
                 शुरू करें — Start My Journey
@@ -119,10 +118,9 @@ export default function HomePage() {
             </motion.div>
           </motion.div>
 
-          {/* Stats row */}
           <motion.div
             initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:0.5}}
-            style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:12,marginTop:56}}
+            className="stat-row" style={{marginTop:56}}
           >
             {indianStats.map((s,i)=>(
               <div key={i} className="stat-pill">

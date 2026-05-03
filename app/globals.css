@@ -386,8 +386,129 @@ a:hover { text-decoration: underline; }
   margin: 0;
 }
 
+/* ─── Skip to content (a11y) ─────────────────────────────────────────────── */
+.skip-link {
+  position: absolute; top: -100px; left: 8px; z-index: 9999;
+  padding: 8px 16px; background: var(--saffron); color: #fff;
+  border-radius: var(--r-md); font-weight: 700; font-size: 0.875rem;
+  transition: top 0.15s ease;
+}
+.skip-link:focus { top: 8px; outline: 2px solid #fff; }
+
+/* ─── Responsive grid helpers ────────────────────────────────────────────── */
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+
 /* ─── Responsive ─────────────────────────────────────────────────────────── */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .btn-lg { padding: 12px 22px; font-size: 0.95rem; }
   .container { padding: 0 16px; }
+  h1 { font-size: clamp(1.8rem, 6vw, 2.8rem); }
+  /* Grids collapse */
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(2, 1fr); }
 }
+
+@media (max-width: 480px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .grid-3 { grid-template-columns: 1fr; gap: 10px; }
+  .grid-2 { grid-template-columns: 1fr; gap: 10px; }
+  .grid-auto { grid-template-columns: 1fr; }
+  /* Buttons full-width on tiny screens */
+  .hero-ctas { flex-direction: column; align-items: stretch; }
+  .hero-ctas .btn { text-align: center; justify-content: center; }
+  /* Cards smaller padding */
+  .card { border-radius: var(--r-md); }
+  /* Chat input */
+  .bubble-user, .bubble-bot { max-width: 92%; font-size: 0.85rem; }
+  /* Navbar */
+  .navbar-links { display: none; }
+}
+
+/* ─── Simplified mode ────────────────────────────────────────────────────── */
+.simplified { font-size: 1.1rem; line-height: 1.85; }
+.simplified .card { padding: 24px; }
+.simplified h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); }
+
+/* ─── Section divider ────────────────────────────────────────────────────── */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 0;
+}
+
+/* ─── Mobile stats row ───────────────────────────────────────────────────── */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+@media (max-width: 640px) {
+  .stat-row { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+}
+
+/* ─── Mobile quick-links ─────────────────────────────────────────────────── */
+.quick-links-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .quick-links-grid { grid-template-columns: 1fr; gap: 8px; }
+}
+
+/* ─── Mobile state-picker ────────────────────────────────────────────────── */
+.state-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (max-width: 480px) {
+  .state-picker-grid { grid-template-columns: 1fr; }
+}
+
+/* ─── Mobile hero ────────────────────────────────────────────────────────── */
+.hero-ctas {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (max-width: 480px) {
+  .hero-ctas { flex-direction: column; align-items: stretch; }
+  .hero-ctas > * { text-align: center; justify-content: center; }
+}
+
+/* ─── Mobile onboarding layout ───────────────────────────────────────────── */
+.onboarding-container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+@media (max-width: 640px) {
+  .onboarding-container { padding: 24px 16px 80px; }
+}
+
+/* ─── Mobile tab bar ─────────────────────────────────────────────────────── */
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid #F3F4F6;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+
+/* ─── Timeline page layout ───────────────────────────────────────────────── */
+.timeline-container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+@media (max-width: 640px) {
+  .timeline-container { padding: 24px 16px 80px; }
+}
+
