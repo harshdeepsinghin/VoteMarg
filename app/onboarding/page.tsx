@@ -14,242 +14,191 @@ const INDIAN_STATES = Object.values(regionData)
   .sort((a, b) => a.name.localeCompare(b.name));
 
 const STEPS = [
-  { id: 'state',        title: 'Where are you voting?',           subtitle: 'Select your state or UT' },
-  { id: 'registered',   title: 'Are you on the Electoral Roll?',  subtitle: 'Check at voterportal.eci.gov.in' },
-  { id: 'epic',         title: 'Do you have your EPIC Card?',     subtitle: 'EPIC = Elector\'s Photo Identity Card (Voter ID)' },
-  { id: 'experience',   title: 'Is this your first election?',    subtitle: 'We\'ll tailor guidance based on experience' },
-  { id: 'accessibility',title: 'Any accessibility needs?',        subtitle: 'We support simplified language and high contrast' },
+  { id: 'state',         title: 'Where are you voting?',          subtitle: 'Select your state or UT' },
+  { id: 'registered',    title: 'Are you on the Electoral Roll?', subtitle: 'Check at voterportal.eci.gov.in' },
+  { id: 'epic',          title: 'Do you have your EPIC Card?',    subtitle: 'EPIC = Voter ID card issued by ECI' },
+  { id: 'experience',    title: 'Is this your first election?',   subtitle: 'We\'ll tailor guidance based on experience' },
+  { id: 'accessibility', title: 'Any accessibility needs?',       subtitle: 'We support simplified language and high contrast' },
 ];
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const [step, setStep] = useState(0);
+  const [step, setStep]       = useState(0);
   const [profile, setProfile] = useState<UserProfile>(defaultProfile());
-  const [stateSearch, setStateSearch] = useState('');
+  const [search, setSearch]   = useState('');
 
-  const filteredStates = INDIAN_STATES.filter(s =>
-    s.name.toLowerCase().includes(stateSearch.toLowerCase())
+  const filtered = INDIAN_STATES.filter(s =>
+    s.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  const canAdvance = (): boolean => {
-    if (step === 0) return profile.region !== null;
+  const canAdvance = () => {
+    if (step === 0) return !!profile.region;
     if (step === 1) return profile.isRegistered !== null;
     if (step === 2) return profile.hasEpicCard !== null;
     if (step === 3) return profile.isFirstTimeVoter !== null;
-    if (step === 4) return true;
     return true;
   };
 
   const handleNext = () => {
-    if (step < STEPS.length - 1) {
-      setStep(s => s + 1);
-    } else {
-      localStorage.setItem('vm_profile', JSON.stringify(profile));
-      router.push('/dashboard');
-    }
+    if (step < STEPS.length - 1) { setStep(s => s + 1); }
+    else { localStorage.setItem('vm_profile', JSON.stringify(profile)); router.push('/dashboard'); }
   };
 
-  const handleBack = () => {
-    if (step > 0) setStep(s => s - 1);
-  };
-
-  const updateProfile = (patch: Partial<Omit<UserProfile, 'state'>>) => {
+  const update = (patch: Partial<Omit<UserProfile, 'state'>>) =>
     setProfile(prev => applyUpdate(prev, patch));
-  };
 
   const progress = ((step + 1) / STEPS.length) * 100;
 
+  const stepIcons = ['🗺️','📋','🪪','🗳️','♿'];
+  const reg = profile.region ? regionData[profile.region] : null;
+
   return (
-    <div className="min-h-screen page-gradient">
-      <Navbar />
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 pt-24 pb-16" id="main-content">
-        {/* Progress */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-medium text-gray-500">Step {step + 1} of {STEPS.length}</p>
-            <p className="text-sm font-bold" style={{ color: 'var(--saffron)' }}>{Math.round(progress)}%</p>
+    <div className="page" style={{paddingTop:80}}>
+      <Navbar/>
+      <main className="container" style={{maxWidth:640,margin:'0 auto',padding:'40px 24px 80px'}} id="main-content">
+
+        {/* Progress header */}
+        <div style={{marginBottom:32}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+            <span style={{fontSize:'0.8rem',fontWeight:600,color:'#9CA3AF'}}>Step {step+1} of {STEPS.length}</span>
+            <span style={{fontSize:'0.8rem',fontWeight:700,color:'var(--saffron)'}}>{Math.round(progress)}%</span>
           </div>
-          <div className="progress-bar">
-            <div className="progress-fill" style={{ width: `${progress}%` }} />
+          <div className="progress-track">
+            <div className="progress-fill" style={{width:`${progress}%`}}/>
           </div>
-          {/* Step indicators */}
-          <div className="flex justify-between mt-3" role="list" aria-label="Onboarding steps">
-            {STEPS.map((s, i) => (
-              <div
-                key={s.id}
-                role="listitem"
-                aria-current={i === step ? 'step' : undefined}
-                className={`step-circle text-xs ${
-                  i < step ? 'step-circle-done' : i === step ? 'step-circle-active' : 'step-circle-upcoming'
-                }`}
-                aria-label={`Step ${i + 1}: ${s.title}${i < step ? ' (completed)' : i === step ? ' (current)' : ''}`}
+          <div style={{display:'flex',justifyContent:'space-between',marginTop:10}}>
+            {STEPS.map((_,i) => (
+              <div key={i}
+                className={`step-dot ${i<step?'step-dot-done':i===step?'step-dot-active':'step-dot-future'}`}
+                aria-label={`Step ${i+1}${i<step?' (done)':i===step?' (current)':''}`}
               >
-                {i < step ? <CheckCircle size={14} aria-hidden="true" /> : i + 1}
+                {i < step ? <CheckCircle size={13}/> : i+1}
               </div>
             ))}
           </div>
         </div>
 
-        {/* Step content */}
+        {/* Card */}
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -30 }}
-            transition={{ duration: 0.2 }}
-            className="vm-card p-8"
+            initial={{opacity:0,x:30}} animate={{opacity:1,x:0}} exit={{opacity:0,x:-30}}
+            transition={{duration:0.22}}
+            className="card" style={{padding:'32px'}}
           >
-            <div className="mb-6">
-              <div className="text-3xl mb-3" aria-hidden="true">
-                {['🗺️', '📋', '🪪', '🗳️', '♿'][step]}
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900 mb-1">{STEPS[step].title}</h1>
-              <p className="text-gray-500 text-sm">{STEPS[step].subtitle}</p>
+            <div style={{marginBottom:24}}>
+              <div style={{fontSize:'2.2rem',marginBottom:12}}>{stepIcons[step]}</div>
+              <h2 style={{marginBottom:4,color:'#111827'}}>{STEPS[step].title}</h2>
+              <p style={{fontSize:'0.85rem',color:'#9CA3AF',margin:0}}>{STEPS[step].subtitle}</p>
             </div>
 
-            {/* Step 0: State picker */}
+            {/* Step 0 — State */}
             {step === 0 && (
               <div>
-                <div className="relative mb-3">
-                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-                  <input
-                    type="text"
-                    className="vm-input pl-9"
-                    placeholder="Search your state..."
-                    value={stateSearch}
-                    onChange={e => setStateSearch(e.target.value)}
-                    aria-label="Search for your state"
-                    id="state-search"
-                  />
+                <div style={{position:'relative',marginBottom:12}}>
+                  <Search size={15} style={{position:'absolute',left:12,top:'50%',transform:'translateY(-50%)',color:'#9CA3AF'}}/>
+                  <input className="input" style={{paddingLeft:36}} placeholder="Search your state…"
+                    value={search} onChange={e=>setSearch(e.target.value)} id="state-search"/>
                 </div>
-                <div className="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1" role="radiogroup" aria-label="Select your state">
-                  {filteredStates.map(s => (
-                    <button
-                      key={s.code}
-                      id={`state-${s.code}`}
-                      role="radio"
-                      aria-checked={profile.region === s.code}
-                      onClick={() => updateProfile({ region: s.code, constituencyType: s.type })}
-                      className={`chip text-sm ${profile.region === s.code ? 'chip-selected' : ''}`}
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,maxHeight:280,overflowY:'auto'}}>
+                  {filtered.map(s => (
+                    <button key={s.code} id={`state-${s.code}`}
+                      className={`chip${profile.region===s.code?' selected':''}`}
+                      onClick={()=>update({region:s.code, constituencyType: s.type})}
                     >
-                      <div className="font-medium">{s.name}</div>
-                      <div className="text-xs mt-0.5 opacity-70">{s.type} · {s.seats} seats</div>
+                      <div style={{fontWeight:600,fontSize:'0.875rem'}}>{s.name}</div>
+                      <div style={{fontSize:'0.72rem',opacity:0.65,marginTop:2}}>{s.type} · {s.seats} seats</div>
                     </button>
                   ))}
                 </div>
-                {profile.region && (
-                  <div className="mt-3 success-box flex items-center gap-2 text-sm text-green-800">
-                    <CheckCircle size={14} aria-hidden="true" />
-                    <span>{regionData[profile.region].name} selected · Next election: {new Date(regionData[profile.region].nextElectionDate).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</span>
+                {reg && (
+                  <div className="callout-success" style={{marginTop:12,display:'flex',gap:8,alignItems:'center',fontSize:'0.85rem'}}>
+                    <CheckCircle size={14}/>
+                    <span><strong>{reg.name}</strong> selected · Next election: {new Date(reg.nextElectionDate).toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</span>
                   </div>
                 )}
               </div>
             )}
 
-            {/* Step 1: Electoral Roll */}
+            {/* Step 1 — Electoral Roll */}
             {step === 1 && (
-              <div className="space-y-3" role="radiogroup" aria-label="Electoral roll registration status">
+              <div style={{display:'flex',flexDirection:'column',gap:10}}>
                 {[
-                  { value: true,  id: 'reg-true',  icon: '✅', label: 'Yes, my name is on the electoral roll', desc: 'I\'ve verified at voterportal.eci.gov.in' },
-                  { value: false, id: 'reg-false', icon: '❌', label: 'No, I\'m not registered yet',            desc: 'I need to submit Form 6' },
-                  { value: null,  id: 'reg-unsure', icon: '❓', label: 'I\'m not sure',                         desc: 'I\'ll help you check' },
-                ].map(opt => (
-                  <button
-                    key={opt.id}
-                    id={opt.id}
-                    role="radio"
-                    aria-checked={profile.isRegistered === opt.value}
-                    onClick={() => updateProfile({ isRegistered: opt.value as boolean | null })}
-                    className={`chip w-full flex items-start gap-3 ${profile.isRegistered === opt.value ? 'chip-selected' : ''}`}
+                  {v:true,  id:'reg-y', icon:'✅', label:'Yes, my name is on the electoral roll', sub:"Verified at voterportal.eci.gov.in"},
+                  {v:false, id:'reg-n', icon:'❌', label:'No, I\'m not registered yet',           sub:"I need to submit Form 6"},
+                  {v:null,  id:'reg-u', icon:'❓', label:'I\'m not sure',                          sub:"I'll help you check"},
+                ].map(o=>(
+                  <button key={o.id} id={o.id}
+                    className={`chip${profile.isRegistered===o.v?' selected':''}`}
+                    onClick={()=>update({isRegistered: o.v as boolean|null})}
+                    style={{display:'flex',alignItems:'flex-start',gap:12}}
                   >
-                    <span className="text-xl shrink-0" aria-hidden="true">{opt.icon}</span>
-                    <div>
-                      <div className="font-medium">{opt.label}</div>
-                      <div className="text-xs text-gray-500 mt-0.5">{opt.desc}</div>
-                    </div>
+                    <span style={{fontSize:'1.2rem'}}>{o.icon}</span>
+                    <div><div style={{fontWeight:600}}>{o.label}</div><div style={{fontSize:'0.75rem',opacity:0.65,marginTop:2}}>{o.sub}</div></div>
                   </button>
                 ))}
-                <div className="info-box text-xs text-blue-700 mt-2">
-                  💡 Check your name on the electoral roll at <a href="https://voterportal.eci.gov.in" target="_blank" rel="noopener noreferrer" className="underline font-medium">voterportal.eci.gov.in</a>
+                <div className="callout-info" style={{marginTop:4,fontSize:'0.8rem'}}>
+                  💡 Check at <a href="https://voterportal.eci.gov.in" target="_blank" rel="noopener noreferrer">voterportal.eci.gov.in</a>
                 </div>
               </div>
             )}
 
-            {/* Step 2: EPIC Card */}
+            {/* Step 2 — EPIC Card */}
             {step === 2 && (
-              <div className="space-y-3" role="radiogroup" aria-label="EPIC card status">
+              <div style={{display:'flex',flexDirection:'column',gap:10}}>
                 {[
-                  { value: true,  id: 'epic-yes', icon: '🪪', label: 'Yes, I have my EPIC card (Voter ID)', desc: 'The card issued by ECI' },
-                  { value: false, id: 'epic-no',  icon: '📬', label: 'No, I don\'t have it yet',            desc: 'Apply at voterportal.eci.gov.in' },
-                ].map(opt => (
-                  <button
-                    key={opt.id}
-                    id={opt.id}
-                    role="radio"
-                    aria-checked={profile.hasEpicCard === opt.value}
-                    onClick={() => updateProfile({ hasEpicCard: opt.value })}
-                    className={`chip w-full flex items-start gap-3 ${profile.hasEpicCard === opt.value ? 'chip-selected' : ''}`}
+                  {v:true,  id:'epic-y', icon:'🪪', label:'Yes, I have my EPIC card (Voter ID)', sub:"Card issued by ECI"},
+                  {v:false, id:'epic-n', icon:'📬', label:"No, I don't have it yet",             sub:"Apply at voterportal.eci.gov.in"},
+                ].map(o=>(
+                  <button key={o.id} id={o.id}
+                    className={`chip${profile.hasEpicCard===o.v?' selected':''}`}
+                    onClick={()=>update({hasEpicCard:o.v})}
+                    style={{display:'flex',alignItems:'flex-start',gap:12}}
                   >
-                    <span className="text-xl shrink-0" aria-hidden="true">{opt.icon}</span>
-                    <div>
-                      <div className="font-medium">{opt.label}</div>
-                      <div className="text-xs text-gray-500 mt-0.5">{opt.desc}</div>
-                    </div>
+                    <span style={{fontSize:'1.2rem'}}>{o.icon}</span>
+                    <div><div style={{fontWeight:600}}>{o.label}</div><div style={{fontSize:'0.75rem',opacity:0.65,marginTop:2}}>{o.sub}</div></div>
                   </button>
                 ))}
-                <div className="info-box text-xs text-blue-700 mt-2">
-                  💡 If you don't have your EPIC card, ECI accepts 12 alternative documents on Election Day including Aadhaar, PAN, Passport, and Driving Licence.
+                <div className="callout-info" style={{marginTop:4,fontSize:'0.8rem'}}>
+                  💡 No EPIC card? ECI accepts 12 alternative IDs on Election Day — including Aadhaar, PAN, Passport and Driving Licence.
                 </div>
               </div>
             )}
 
-            {/* Step 3: First time voter */}
+            {/* Step 3 — First time */}
             {step === 3 && (
-              <div className="space-y-3" role="radiogroup" aria-label="Voter experience">
+              <div style={{display:'flex',flexDirection:'column',gap:10}}>
                 {[
-                  { value: true,  id: 'exp-first', icon: '🌱', label: 'Yes, first time voter!', desc: 'I\'ve never voted before — give me extra guidance' },
-                  { value: false, id: 'exp-exp',   icon: '🗳️', label: 'No, I\'ve voted before', desc: 'I know the process but want a quick checklist' },
-                ].map(opt => (
-                  <button
-                    key={opt.id}
-                    id={opt.id}
-                    role="radio"
-                    aria-checked={profile.isFirstTimeVoter === opt.value}
-                    onClick={() => updateProfile({ isFirstTimeVoter: opt.value })}
-                    className={`chip w-full flex items-start gap-3 ${profile.isFirstTimeVoter === opt.value ? 'chip-selected' : ''}`}
+                  {v:true,  id:'exp-first', icon:'🌱', label:'Yes, first time voter!', sub:"Give me extra guidance"},
+                  {v:false, id:'exp-exp',   icon:'🗳️', label:'No, I\'ve voted before', sub:"Just a quick checklist please"},
+                ].map(o=>(
+                  <button key={o.id} id={o.id}
+                    className={`chip${profile.isFirstTimeVoter===o.v?' selected':''}`}
+                    onClick={()=>update({isFirstTimeVoter:o.v})}
+                    style={{display:'flex',alignItems:'flex-start',gap:12}}
                   >
-                    <span className="text-xl shrink-0" aria-hidden="true">{opt.icon}</span>
-                    <div>
-                      <div className="font-medium">{opt.label}</div>
-                      <div className="text-xs text-gray-500 mt-0.5">{opt.desc}</div>
-                    </div>
+                    <span style={{fontSize:'1.2rem'}}>{o.icon}</span>
+                    <div><div style={{fontWeight:600}}>{o.label}</div><div style={{fontSize:'0.75rem',opacity:0.65,marginTop:2}}>{o.sub}</div></div>
                   </button>
                 ))}
               </div>
             )}
 
-            {/* Step 4: Accessibility */}
+            {/* Step 4 — Accessibility */}
             {step === 4 && (
-              <div className="space-y-3" role="radiogroup" aria-label="Accessibility preference">
+              <div style={{display:'flex',flexDirection:'column',gap:10}}>
                 {[
-                  { value: 'standard',      id: 'a11y-standard', icon: '👤', label: 'Standard mode',        desc: 'Default layout and font size' },
-                  { value: 'simplified',    id: 'a11y-simple',   icon: '📖', label: 'Simplified language',  desc: 'Larger text, simpler explanations' },
-                  { value: 'high-contrast', id: 'a11y-contrast', icon: '👁️', label: 'High contrast',         desc: 'Stronger colours for better visibility' },
-                ].map(opt => (
-                  <button
-                    key={opt.id}
-                    id={opt.id}
-                    role="radio"
-                    aria-checked={profile.accessibilityMode === opt.value}
-                    onClick={() => updateProfile({ accessibilityMode: opt.value as UserProfile['accessibilityMode'] })}
-                    className={`chip w-full flex items-start gap-3 ${profile.accessibilityMode === opt.value ? 'chip-selected' : ''}`}
+                  {v:'standard',      id:'a11y-std',  icon:'👤', label:'Standard mode',       sub:"Default layout and font size"},
+                  {v:'simplified',    id:'a11y-simp', icon:'📖', label:'Simplified language',  sub:"Larger text, simpler explanations"},
+                  {v:'high-contrast', id:'a11y-hc',   icon:'👁️',  label:'High contrast',        sub:"Stronger colours for better visibility"},
+                ].map(o=>(
+                  <button key={o.id} id={o.id}
+                    className={`chip${profile.accessibilityMode===o.v?' selected':''}`}
+                    onClick={()=>update({accessibilityMode:o.v as UserProfile['accessibilityMode']})}
+                    style={{display:'flex',alignItems:'flex-start',gap:12}}
                   >
-                    <span className="text-xl shrink-0" aria-hidden="true">{opt.icon}</span>
-                    <div>
-                      <div className="font-medium">{opt.label}</div>
-                      <div className="text-xs text-gray-500 mt-0.5">{opt.desc}</div>
-                    </div>
+                    <span style={{fontSize:'1.2rem'}}>{o.icon}</span>
+                    <div><div style={{fontWeight:600}}>{o.label}</div><div style={{fontSize:'0.75rem',opacity:0.65,marginTop:2}}>{o.sub}</div></div>
                   </button>
                 ))}
               </div>
@@ -257,27 +206,16 @@ export default function OnboardingPage() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Navigation */}
-        <div className="flex items-center justify-between mt-6">
-          <button
-            onClick={handleBack}
-            disabled={step === 0}
-            className="btn-ghost disabled:opacity-30"
-            aria-label="Go to previous step"
-            id="btn-back"
-          >
-            <ChevronLeft size={16} aria-hidden="true" />
-            Back
+        {/* Nav buttons */}
+        <div style={{display:'flex',justifyContent:'space-between',marginTop:20}}>
+          <button onClick={()=>setStep(s=>s-1)} disabled={step===0}
+            className="btn btn-ghost" style={{opacity:step===0?0.3:1}} id="btn-back">
+            <ChevronLeft size={15}/> Back
           </button>
-          <button
-            onClick={handleNext}
-            disabled={!canAdvance()}
-            className="btn-primary disabled:opacity-40"
-            aria-label={step === STEPS.length - 1 ? 'Finish and view dashboard' : 'Go to next step'}
-            id="btn-next"
-          >
-            {step === STEPS.length - 1 ? 'View My Roadmap' : 'Next'}
-            <ChevronRight size={16} aria-hidden="true" />
+          <button onClick={handleNext} disabled={!canAdvance()}
+            className="btn btn-primary" style={{opacity:canAdvance()?1:0.35}} id="btn-next">
+            {step===STEPS.length-1 ? 'View My Roadmap' : 'Next'}
+            <ChevronRight size={15}/>
           </button>
         </div>
       </main>

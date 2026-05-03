@@ -1,251 +1,277 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { ArrowRight, Shield, Zap, Globe, CheckCircle, MapPin, Calendar, MessageSquare, Clock, ChevronRight } from 'lucide-react';
+import { motion } from 'framer-motion';
+import {
+  ArrowRight, Shield, Zap, Globe, CheckCircle, MapPin,
+  Calendar, MessageSquare, Clock, ChevronRight, Users
+} from 'lucide-react';
+
+/* ── Framer variants with always-visible fallback ────────────────────────── */
+const fadeUp = {
+  hidden: { opacity: 0, y: 24 },
+  show:   { opacity: 1, y: 0 },
+};
+
+const stagger = {
+  show: { transition: { staggerChildren: 0.1 } },
+};
 
 const features = [
-  { icon: <Zap size={20} />, title: 'Personalised Voter Roadmap', desc: 'Answer 5 quick questions, get a step-by-step journey built for your state and constituency.', color: 'bg-orange-50 text-orange-600' },
-  { icon: <Clock size={20} />, title: 'Smart Deadline Tracker', desc: 'Never miss voter registration, EPIC card, or election day deadlines — all tracked automatically.', color: 'bg-green-50 text-green-700' },
-  { icon: <MessageSquare size={20} />, title: 'AI Election Assistant', desc: 'Ask anything in plain language — EVM, NOTA, Form 6, polling booth. Powered by Google Gemini.', color: 'bg-blue-50 text-blue-700' },
-  { icon: <MapPin size={20} />, title: 'State-Specific Guidance', desc: 'Real election rules, deadlines and CEO portals for all Indian states — Maharashtra to Tamil Nadu.', color: 'bg-purple-50 text-purple-700' },
-  { icon: <Calendar size={20} />, title: 'Google Calendar Reminders', desc: 'Add any election deadline to your Google Calendar with one click.', color: 'bg-pink-50 text-pink-700' },
-  { icon: <Globe size={20} />, title: 'Accessible & Inclusive', desc: 'Simplified mode, high contrast, screen reader support, voice input. Built for every Indian voter.', color: 'bg-indigo-50 text-indigo-700' },
+  { icon: <Zap size={22}/>, title: 'Personalised Voter Roadmap', desc: 'Answer 5 quick questions and get a step-by-step plan built for your state and constituency.', color: '#FFF7ED', accent: '#F97316' },
+  { icon: <Clock size={22}/>, title: 'Smart Deadline Tracker', desc: 'Never miss registration, EPIC card, or Election Day deadlines — all tracked automatically.', color: '#F0FDF4', accent: '#16A34A' },
+  { icon: <MessageSquare size={22}/>, title: 'AI Election Assistant', desc: 'Ask anything in plain language — EVM, NOTA, Form 6, polling booth. Powered by Google Gemini.', color: '#EFF6FF', accent: '#2563EB' },
+  { icon: <MapPin size={22}/>, title: 'State-Specific Guidance', desc: 'Real ECI rules, deadlines and CEO portals for every Indian state — Maharashtra to Tamil Nadu.', color: '#F5F3FF', accent: '#7C3AED' },
+  { icon: <Calendar size={22}/>, title: 'Google Calendar Reminders', desc: 'Add any election deadline to your Google Calendar with a single click.', color: '#FDF2F8', accent: '#DB2777' },
+  { icon: <Globe size={22}/>, title: 'Accessible & Inclusive', desc: 'Simplified mode, high contrast, and voice input. Built for every Indian voter, everywhere.', color: '#FFF7ED', accent: '#D97706' },
 ];
 
 const indianStats = [
-  { value: '96.8Cr', label: 'Registered voters', flag: '🗳️' },
-  { value: '10.5L+', label: 'Polling stations', flag: '🏛️' },
-  { value: '543', label: 'Lok Sabha seats', flag: '🏅' },
-  { value: 'Free', label: 'Always free', flag: '✅' },
+  { value: '96.8Cr+', label: 'Registered voters', icon: '🗳️' },
+  { value: '10.5L+',  label: 'Polling stations', icon: '🏛️' },
+  { value: '543',     label: 'Lok Sabha seats', icon: '🏅' },
+  { value: 'Free',    label: 'Always free', icon: '✅' },
 ];
 
 const howItWorks = [
-  { step: '01', icon: '✍️', title: 'Tell Us About Yourself', desc: 'Select your state, whether you\'re registered, and if you have your EPIC (Voter ID) card.' },
-  { step: '02', icon: '🗺️', title: 'Get Your Voter Roadmap', desc: 'Receive a personalised step-by-step plan — registration, EPIC card, booth location, and more.' },
-  { step: '03', icon: '🗳️', title: 'Vote with Confidence', desc: 'Use the AI assistant for any question, track deadlines, and head to your booth prepared.' },
+  { step: '01', icon: '✍️', title: 'Tell Us About Yourself', desc: 'Select your state, whether you\'re on the electoral roll, and if you have your EPIC (Voter ID) card.' },
+  { step: '02', icon: '🗺️', title: 'Get Your Voter Roadmap', desc: 'Receive a personalised step-by-step plan — Form 6, EPIC card, booth location and more.' },
+  { step: '03', icon: '🗳️', title: 'Vote with Confidence', desc: 'Use the AI assistant for any question, track deadlines, and arrive at your booth fully prepared.' },
 ];
 
 const trustPoints = [
   'Non-partisan — no political endorsements, ever',
   'All AI responses cite official ECI / state CEO sources',
-  'No Aadhaar, no personal data stored without consent',
+  'No Aadhaar or personal data stored without consent',
   'Based on official Election Commission of India guidelines',
-  'Rate-limited AI to prevent misuse',
   '"Verify with ECI" notice on all critical information',
+  'Rate-limited AI to prevent misuse',
 ];
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen" style={{ background: 'var(--color-bg)' }}>
-      {/* Tricolour top accent */}
-      <div className="tricolour-strip" aria-hidden="true" />
+    <div className="page hero-bg">
+      {/* Tricolour */}
+      <div className="tricolour" aria-hidden="true"/>
 
-      {/* Navbar */}
-      <nav className="flex items-center justify-between max-w-6xl mx-auto px-6 py-4" aria-label="Site navigation">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl" aria-hidden="true">🇮🇳</span>
-          <span className="text-xl font-bold text-gray-900">
-            Vote<span style={{ color: 'var(--saffron)' }}>Marg</span>
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/learn" className="btn-ghost text-sm" id="nav-learn-home">Learn</Link>
-          <Link href="/assistant" className="btn-ghost text-sm" id="nav-assistant-home">AI Help</Link>
-          <Link href="/onboarding" className="btn-primary text-sm" id="nav-start-home">
-            Start Now
-            <ChevronRight size={14} aria-hidden="true" />
+      {/* ── Navbar ────────────────────────────────────────────────────────── */}
+      <nav style={{
+        position:'fixed', top:3, left:0, right:0, zIndex:100,
+        background:'rgba(255,255,255,0.88)', backdropFilter:'blur(16px)',
+        borderBottom:'1px solid #E5E7EB'
+      }}>
+        <div className="container" style={{display:'flex',alignItems:'center',justifyContent:'space-between',height:56}}>
+          <Link href="/" style={{display:'flex',alignItems:'center',gap:8,textDecoration:'none'}} aria-label="VoteMarg home">
+            <span style={{fontSize:22}}>🇮🇳</span>
+            <span style={{fontSize:'1.15rem',fontWeight:900,color:'#111827'}}>
+              Vote<span style={{color:'var(--saffron)'}}>Marg</span>
+            </span>
+            <span style={{fontSize:'0.65rem',fontWeight:700,color:'#9CA3AF',border:'1px solid #E5E7EB',padding:'1px 6px',borderRadius:4}}>BETA</span>
           </Link>
+          <div style={{display:'flex',alignItems:'center',gap:6}}>
+            <Link href="/learn" className="btn btn-ghost" id="nav-learn">Learn</Link>
+            <Link href="/assistant" className="btn btn-ghost" id="nav-assistant">AI Help</Link>
+            <Link href="/onboarding" className="btn btn-primary btn-sm" id="nav-cta">
+              Start Now <ChevronRight size={13}/>
+            </Link>
+          </div>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="hero-gradient">
-        <div className="max-w-6xl mx-auto px-6 pt-12 pb-20 text-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-orange-50 border border-orange-200 mb-6 text-sm font-medium" style={{ color: 'var(--saffron)' }}>
-              <span>🇮🇳</span>
-              Built for India · Powered by Google Gemini &amp; Firebase
-            </div>
+      {/* ── Hero ──────────────────────────────────────────────────────────── */}
+      <section style={{paddingTop:'100px',paddingBottom:'80px'}}>
+        <div className="container" style={{textAlign:'center',maxWidth:780,margin:'0 auto'}}>
+          <motion.div variants={stagger} initial="hidden" animate="show">
+            <motion.div variants={fadeUp}>
+              <div style={{
+                display:'inline-flex',alignItems:'center',gap:8,
+                background:'#FFF7ED',border:'1px solid #FFEDD5',
+                borderRadius:999,padding:'6px 16px',marginBottom:24,
+                fontSize:'0.825rem',fontWeight:600,color:'var(--saffron)'
+              }}>
+                🇮🇳 Built for India · Powered by Google Gemini & Firebase
+              </div>
+            </motion.div>
 
-            <h1 className="text-5xl sm:text-7xl font-black text-gray-900 mb-6 leading-tight tracking-tight">
-              Your vote.<br />
-              <span className="shimmer-text">Your voice. Your Marg.</span>
-            </h1>
+            <motion.h1 variants={fadeUp} style={{marginBottom:20,color:'#111827'}}>
+              Your vote.<br/>
+              <span className="shimmer">Your voice. Your Marg.</span>
+            </motion.h1>
 
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-10 leading-relaxed">
-              VoteMarg guides every Indian voter — from checking your name on the electoral roll to finding your polling booth on Election Day.
-              <span className="font-semibold text-gray-800"> Step by step. In your language.</span>
-            </p>
+            <motion.p variants={fadeUp} style={{
+              fontSize:'1.15rem',color:'#4B5563',maxWidth:580,
+              margin:'0 auto 36px',lineHeight:1.75
+            }}>
+              VoteMarg guides every Indian voter — from checking your name on the electoral roll
+              to finding your polling booth on Election Day.{' '}
+              <strong style={{color:'#111827'}}>Step by step. In your language.</strong>
+            </motion.p>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/onboarding"
-                className="btn-primary text-base px-8 py-4 glow-primary"
-                id="hero-cta-start"
-                aria-label="Start your personalised voter journey"
-              >
+            <motion.div variants={fadeUp} style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
+              <Link href="/onboarding" className="btn btn-primary btn-lg" id="hero-cta-start"
+                style={{boxShadow:'var(--shadow-saffron-lg)'}}>
                 शुरू करें — Start My Journey
-                <ArrowRight size={18} aria-hidden="true" />
+                <ArrowRight size={18}/>
               </Link>
-              <Link
-                href="/learn"
-                className="btn-secondary text-base px-8 py-4"
-                id="hero-cta-learn"
-              >
+              <Link href="/learn" className="btn btn-outline btn-lg" id="hero-cta-learn">
                 Learn About Elections
               </Link>
-            </div>
+            </motion.div>
           </motion.div>
 
-          {/* Stats */}
+          {/* Stats row */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-16 max-w-2xl mx-auto"
-            role="list"
-            aria-label="Indian election statistics"
+            initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:0.5}}
+            style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:12,marginTop:56}}
           >
-            {indianStats.map((stat, i) => (
-              <div key={i} className="vm-card py-5 px-4 text-center" role="listitem">
-                <div className="text-2xl mb-1" aria-hidden="true">{stat.flag}</div>
-                <div className="text-xl font-black text-gray-900">{stat.value}</div>
-                <div className="text-xs text-gray-500 mt-1">{stat.label}</div>
+            {indianStats.map((s,i)=>(
+              <div key={i} className="stat-pill">
+                <span style={{fontSize:22,marginBottom:4}}>{s.icon}</span>
+                <span style={{fontSize:'1.35rem',fontWeight:900,color:'#111827'}}>{s.value}</span>
+                <span style={{fontSize:'0.72rem',color:'#6B7280',textAlign:'center',marginTop:2}}>{s.label}</span>
               </div>
             ))}
           </motion.div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="max-w-6xl mx-auto px-6 py-20" aria-labelledby="features-heading">
-        <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-center mb-12">
-          <h2 id="features-heading" className="text-3xl font-bold text-gray-900 mb-3">Everything a Voter Needs</h2>
-          <p className="text-gray-500">From first-time voters to experienced citizens — VoteMarg works for everyone.</p>
-        </motion.div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {features.map((feature, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.08 }}
-              className="vm-card p-6"
-              role="article"
-            >
-              <div className={`w-10 h-10 rounded-xl ${feature.color} flex items-center justify-center mb-4`} aria-hidden="true">
-                {feature.icon}
-              </div>
-              <h3 className="font-bold text-gray-900 mb-2">{feature.title}</h3>
-              <p className="text-sm text-gray-600 leading-relaxed">{feature.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Indian Election Facts */}
-      <section className="py-16" style={{ background: 'var(--saffron-pale)' }}>
-        <div className="max-w-5xl mx-auto px-6">
-          <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-center mb-10">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Did You Know?</h2>
-            <p className="text-gray-600 text-sm">India runs the world&apos;s largest democratic election.</p>
-          </motion.div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {[
-              { icon: '🏛️', fact: 'India has 543 Lok Sabha constituencies and 4,120 Vidhan Sabha seats across 28 states and 8 UTs.' },
-              { icon: '📱', fact: 'You can register to vote, check your name, and find your booth using voterportal.eci.gov.in.' },
-              { icon: '✊', fact: 'NOTA (None of the Above) is an option on every EVM since 2013 — you can reject all candidates.' },
-            ].map((item, i) => (
+      {/* ── Features ──────────────────────────────────────────────────────── */}
+      <section style={{padding:'72px 0',background:'#F8F7F3'}}>
+        <div className="container">
+          <div style={{textAlign:'center',marginBottom:48}}>
+            <h2 style={{color:'#111827',marginBottom:10}}>Everything a Voter Needs</h2>
+            <p style={{color:'#6B7280',fontSize:'1.05rem'}}>From first-time voters to experienced citizens — VoteMarg works for everyone.</p>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:20}}>
+            {features.map((f,i)=>(
               <motion.div
                 key={i}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="vm-card p-5 flex gap-4 items-start"
+                initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:0.1+i*0.07}}
+                className="card card-hover"
+                style={{padding:'24px',cursor:'default'}}
               >
-                <span className="text-2xl shrink-0" aria-hidden="true">{item.icon}</span>
-                <p className="text-sm text-gray-700 leading-relaxed">{item.fact}</p>
+                <div className="icon-box" style={{background:f.color,marginBottom:16}}>
+                  <span style={{color:f.accent}}>{f.icon}</span>
+                </div>
+                <h3 style={{marginBottom:8,color:'#111827'}}>{f.title}</h3>
+                <p style={{fontSize:'0.875rem',color:'#6B7280',lineHeight:1.65}}>{f.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="max-w-4xl mx-auto px-6 py-20" aria-labelledby="how-heading">
-        <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-center mb-12">
-          <h2 id="how-heading" className="text-3xl font-bold text-gray-900 mb-3">How VoteMarg Works</h2>
-        </motion.div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {howItWorks.map((item, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.15 }}
-              className="vm-card p-6 text-center"
-            >
-              <div className="text-xs font-bold mb-3" style={{ color: 'var(--saffron)' }}>{item.step}</div>
-              <div className="text-4xl mb-3" aria-hidden="true">{item.icon}</div>
-              <h3 className="font-bold text-gray-900 mb-2">{item.title}</h3>
-              <p className="text-sm text-gray-600">{item.desc}</p>
-            </motion.div>
-          ))}
+      <div className="divider"/>
+
+      {/* ── Indian Facts ───────────────────────────────────────────────────── */}
+      <section style={{padding:'64px 0'}}>
+        <div className="container">
+          <div style={{textAlign:'center',marginBottom:40}}>
+            <h2 style={{color:'#111827',marginBottom:8}}>Did You Know?</h2>
+            <p style={{color:'#6B7280'}}>India runs the world's largest democratic election.</p>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:20,maxWidth:960,margin:'0 auto'}}>
+            {[
+              { icon:'🏛️', fact:'India has 543 Lok Sabha constituencies and 4,120 Vidhan Sabha seats across 28 states and 8 UTs.' },
+              { icon:'📱', fact:'You can register to vote, check your name, and find your booth at voterportal.eci.gov.in — completely free.' },
+              { icon:'✊', fact:'NOTA (None of the Above) is an option on every EVM since 2013 — you can reject all candidates without abstaining.' },
+            ].map((item,i)=>(
+              <motion.div
+                key={i}
+                initial={{opacity:0,scale:0.97}} animate={{opacity:1,scale:1}} transition={{delay:0.1+i*0.1}}
+                className="card"
+                style={{padding:'24px 28px',display:'flex',gap:20,alignItems:'flex-start'}}
+              >
+                <span style={{fontSize:'2rem',flexShrink:0}}>{item.icon}</span>
+                <p style={{fontSize:'0.9rem',color:'#374151',lineHeight:1.7,margin:0}}>{item.fact}</p>
+              </motion.div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Trust / Responsibility */}
-      <section className="max-w-4xl mx-auto px-6 pb-20" aria-labelledby="trust-heading">
-        <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="vm-card p-8 border-l-4" style={{ borderLeftColor: 'var(--india-green)' }}>
-          <div className="flex items-center gap-3 mb-5">
-            <Shield size={20} style={{ color: 'var(--india-green)' }} aria-hidden="true" />
-            <h2 id="trust-heading" className="font-bold text-gray-900">Built with Responsibility</h2>
+      <div className="divider"/>
+
+      {/* ── How it works ───────────────────────────────────────────────────── */}
+      <section style={{padding:'72px 0',background:'#F8F7F3'}}>
+        <div className="container" style={{maxWidth:900,margin:'0 auto'}}>
+          <div style={{textAlign:'center',marginBottom:48}}>
+            <h2 style={{color:'#111827'}}>How VoteMarg Works</h2>
           </div>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {trustPoints.map((item, i) => (
-              <div key={i} className="flex items-start gap-2 text-sm text-gray-600">
-                <CheckCircle size={14} style={{ color: 'var(--india-green)', marginTop: '2px' }} className="shrink-0" aria-hidden="true" />
-                {item}
-              </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:24}}>
+            {howItWorks.map((item,i)=>(
+              <motion.div
+                key={i}
+                initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:0.1+i*0.12}}
+                className="card"
+                style={{padding:'32px 28px',textAlign:'center'}}
+              >
+                <div style={{fontSize:'0.7rem',fontWeight:800,color:'var(--saffron)',letterSpacing:'0.08em',marginBottom:16}}>STEP {item.step}</div>
+                <div style={{fontSize:'2.5rem',marginBottom:16}}>{item.icon}</div>
+                <h3 style={{marginBottom:10,color:'#111827'}}>{item.title}</h3>
+                <p style={{fontSize:'0.875rem',color:'#6B7280',lineHeight:1.65,margin:0}}>{item.desc}</p>
+              </motion.div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* CTA */}
-      <section className="py-20" style={{ background: 'linear-gradient(135deg, #FF6B00 0%, #FF8C33 100%)' }}>
-        <div className="max-w-2xl mx-auto px-6 text-center">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-            <div className="text-4xl mb-4" aria-hidden="true">🇮🇳</div>
-            <h2 className="text-3xl font-bold text-white mb-4">जागरूक मतदाता बनें</h2>
-            <p className="text-orange-100 mb-8 text-lg">Become an informed voter. It takes 2 minutes to build your personalised election roadmap.</p>
-            <Link
-              href="/onboarding"
-              className="inline-flex items-center gap-2 bg-white px-10 py-4 rounded-xl text-base font-bold transition-all hover:bg-orange-50"
-              style={{ color: 'var(--saffron)' }}
-              id="footer-cta"
-              aria-label="Start your personalised voter journey"
-            >
-              Get Started — It&apos;s Free
-              <ArrowRight size={18} aria-hidden="true" />
-            </Link>
+      {/* ── Trust ─────────────────────────────────────────────────────────── */}
+      <section style={{padding:'72px 0'}}>
+        <div className="container" style={{maxWidth:860,margin:'0 auto'}}>
+          <motion.div
+            initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
+            className="card"
+            style={{padding:'36px',borderLeft:'4px solid var(--india-green)'}}
+          >
+            <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:24}}>
+              <Shield size={20} style={{color:'var(--india-green)',flexShrink:0}}/>
+              <h3 style={{color:'#111827',margin:0}}>Built with Responsibility</h3>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(260px,1fr))',gap:12}}>
+              {trustPoints.map((item,i)=>(
+                <div key={i} style={{display:'flex',alignItems:'flex-start',gap:10,fontSize:'0.875rem',color:'#374151'}}>
+                  <CheckCircle size={14} style={{color:'var(--india-green)',marginTop:2,flexShrink:0}}/>
+                  {item}
+                </div>
+              ))}
+            </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t py-8 text-center text-xs text-gray-500" style={{ borderColor: 'var(--color-border)', background: '#FAFAF9' }} role="contentinfo">
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <span aria-hidden="true">🇮🇳</span>
-          <span className="font-semibold text-gray-700">VoteMarg</span>
-          <span>· Made with ❤️ for Indian democracy</span>
+      {/* ── CTA Banner ─────────────────────────────────────────────────────── */}
+      <section className="saffron-bg" style={{padding:'72px 24px'}}>
+        <div style={{textAlign:'center',maxWidth:600,margin:'0 auto'}}>
+          <div style={{fontSize:'3rem',marginBottom:16}}>🇮🇳</div>
+          <h2 style={{color:'#fff',marginBottom:12,fontSize:'clamp(1.6rem,4vw,2.4rem)'}}>
+            जागरूक मतदाता बनें
+          </h2>
+          <p style={{color:'rgba(255,255,255,0.85)',fontSize:'1.05rem',marginBottom:32,lineHeight:1.7}}>
+            Become an informed voter. It takes 2 minutes to build your personalised election roadmap.
+          </p>
+          <Link href="/onboarding" className="btn btn-white btn-lg" id="cta-final">
+            Get Started — It's Free
+            <ArrowRight size={18}/>
+          </Link>
         </div>
-        <p>Not affiliated with ECI, any political party, or government body. Always verify with <a href="https://eci.gov.in" target="_blank" rel="noopener noreferrer" className="underline">eci.gov.in</a>.</p>
-        <p className="mt-1">Built with Google Gemini, Firebase &amp; Cloud Run.</p>
+      </section>
+
+      {/* ── Footer ─────────────────────────────────────────────────────────── */}
+      <footer style={{
+        borderTop:'1px solid #E5E7EB', padding:'28px 24px',
+        textAlign:'center', background:'#FAFAF8'
+      }}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:6,marginBottom:6}}>
+          <span>🇮🇳</span>
+          <strong style={{color:'#374151'}}>VoteMarg</strong>
+          <span style={{color:'#9CA3AF',fontSize:'0.85rem'}}>· Made with ❤️ for Indian democracy</span>
+        </div>
+        <p style={{fontSize:'0.775rem',color:'#9CA3AF',lineHeight:1.6}}>
+          Not affiliated with ECI, any political party, or government body.
+          Always verify with <a href="https://eci.gov.in" target="_blank" rel="noopener noreferrer">eci.gov.in</a>.
+          Built with Google Gemini, Firebase &amp; Cloud Run.
+        </p>
       </footer>
     </div>
   );
