@@ -7,7 +7,7 @@
 export type ElectionState =
   | 'new_user'
   | 'onboarding'
-  | 'unregistered'          // needs to register on voterportal.eci.gov.in
+  | 'unregistered'          // needs to register on voters.eci.gov.in
   | 'registered'            // on electoral roll
   | 'needs_epic_card'       // registered but EPIC card not received
   | 'needs_deadlines'       // critical deadline approaching

@@ -7,6 +7,7 @@
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 
 const API_KEY = process.env.GEMINI_API_KEY ?? '';
+const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.0-flash';
 
 let _client: GoogleGenerativeAI | null = null;
 
@@ -25,6 +26,35 @@ const safetySettings = [
   { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
 ];
 
+function logEvent(severity: 'INFO' | 'ERROR' | 'WARNING', message: string, payload: any) {
+  console.info(JSON.stringify({ severity, message, timestamp: new Date().toISOString(), ...payload }));
+}
+
+class LRUCache<K, V> {
+  private max: number;
+  private cache: Map<K, V>;
+  constructor(max = 100) {
+    this.max = max;
+    this.cache = new Map();
+  }
+  get(key: K): V | undefined {
+    if (!this.cache.has(key)) return undefined;
+    const val = this.cache.get(key)!;
+    this.cache.delete(key);
+    this.cache.set(key, val);
+    return val;
+  }
+  set(key: K, value: V) {
+    if (this.cache.has(key)) {
+      this.cache.delete(key);
+    } else if (this.cache.size >= this.max) {
+      this.cache.delete(this.cache.keys().next().value!);
+    }
+    this.cache.set(key, value);
+  }
+}
+const responseCache = new LRUCache<string, GeminiResponse>(100);
+
 // Simple in-memory rate limiter (per server instance)
 const rateLimiter = new Map<string, number[]>();
 const RATE_LIMIT = 20;   // max calls per window
@@ -37,6 +67,14 @@ function checkRateLimit(sessionId: string): boolean {
   if (recent.length >= RATE_LIMIT) return false;
   recent.push(now);
   rateLimiter.set(sessionId, recent);
+  
+  // Cleanup old rate limit entries periodically
+  if (rateLimiter.size > 1000) {
+    for (const [key, val] of rateLimiter.entries()) {
+      if (val.every(t => now - t >= RATE_WINDOW)) rateLimiter.delete(key);
+    }
+  }
+  
   return true;
 }
 
@@ -55,16 +93,23 @@ export async function generateResponse(
   retries = 2
 ): Promise<GeminiResponse> {
   if (!checkRateLimit(sessionId)) {
+    logEvent('WARNING', 'Rate limit exceeded', { sessionId });
     return {
       text: "I'm receiving too many requests right now. Please wait a moment and try again.",
       blocked: true,
     };
   }
 
+  const cached = responseCache.get(prompt);
+  if (cached) {
+    logEvent('INFO', 'Cache hit', { sessionId, promptLength: prompt.length });
+    return cached;
+  }
+
   try {
     const client = getClient();
     const model = client.getGenerativeModel({
-      model: 'gemini-1.5-flash',
+      model: GEMINI_MODEL,
       safetySettings,
       generationConfig: {
         maxOutputTokens: 1024,
@@ -73,21 +118,34 @@ export async function generateResponse(
       },
     });
 
-    const result = await model.generateContent(prompt);
-    const response = result.response;
+    logEvent('INFO', 'Calling Gemini AI', { sessionId, model: GEMINI_MODEL });
+
+    const result = await model.generateContentStream(prompt);
+    let fullText = '';
+    
+    for await (const chunk of result.stream) {
+      fullText += chunk.text();
+    }
+    
+    const response = await result.response;
 
     if (!response.candidates || response.candidates.length === 0) {
+      logEvent('WARNING', 'Response blocked by safety filters', { sessionId });
       return { text: '', blocked: true, error: 'Response was blocked by safety filters.' };
     }
 
-    const text = response.text();
-    return { text: sanitizeOutput(text), blocked: false };
+    const res: GeminiResponse = { text: sanitizeOutput(fullText), blocked: false };
+    responseCache.set(prompt, res);
+    logEvent('INFO', 'Gemini AI response complete', { sessionId, length: fullText.length });
+    
+    return res;
   } catch (err: unknown) {
     if (retries > 0) {
       await delay(500);
       return generateResponse(prompt, sessionId, retries - 1);
     }
     const message = err instanceof Error ? err.message : 'Unknown error';
+    logEvent('ERROR', 'Gemini AI Error', { sessionId, error: message });
     return { text: '', blocked: false, error: message };
   }
 }

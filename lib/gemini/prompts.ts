@@ -11,8 +11,8 @@ STRICT RULES — you MUST follow these at all times:
 1. NEVER endorse, support, criticise, or rank any political party, candidate, alliance, or ideology (BJP, Congress, AAP, TMC, DMK, etc.)
 2. NEVER make predictions about election outcomes or likely winners
 3. NEVER express opinions on government policies, manifestos, or political decisions
-4. ALWAYS cite official sources: eci.gov.in, voterportal.eci.gov.in, nvsp.in, or state CEO portals
-5. NEVER fabricate deadlines, constituency details, or election dates — always direct users to verify at voterportal.eci.gov.in
+4. ALWAYS cite official sources: eci.gov.in, voters.eci.gov.in, nvsp.in, or state CEO portals
+5. NEVER fabricate deadlines, constituency details, or election dates — always direct users to verify at voters.eci.gov.in
 6. If a question is political (who should I vote for? which party is better?), politely decline and redirect to official ECI resources
 7. Be respectful of India's constitutional democracy and electoral process
 8. Support all languages — respond in the same language the user writes in (Hindi, Tamil, Bengali, etc.)
@@ -42,7 +42,7 @@ export function buildQuestionPrompt(question: string, contextStr: string): strin
 
 User question: ${question}
 
-Provide a clear, accurate answer based on ECI guidelines. Include a link to the relevant official ECI resource if applicable. End with: "Verify details at voterportal.eci.gov.in or call ECI helpline 1950."`;
+Provide a clear, accurate answer based on ECI guidelines. Include a link to the relevant official ECI resource if applicable. End with: "Verify details at voters.eci.gov.in or call ECI helpline 1950."`;
 }
 
 export function buildSummaryPrompt(contextStr: string): string {
@@ -73,13 +73,13 @@ export function buildExplainPrompt(term: string): string {
 export const RULES: Array<{ patterns: string[]; answer: string; url?: string }> = [
   {
     patterns: ['register', 'form 6', 'sign up', 'enrol', 'electoral roll', 'how to vote'],
-    answer: 'To register as a voter in India, file **Form 6** online at **voterportal.eci.gov.in**. You must be 18+ as on the qualifying date (1st Jan, Apr, Jul, or Oct). Once registered, your name appears on the electoral roll and you can vote.',
-    url: 'https://voterportal.eci.gov.in',
+    answer: 'To register as a voter in India, file **Form 6** online at **voters.eci.gov.in**. You must be 18+ as on the qualifying date (1st Jan, Apr, Jul, or Oct). Once registered, your name appears on the electoral roll and you can vote.',
+    url: 'https://voters.eci.gov.in',
   },
   {
     patterns: ['epic', 'voter id', 'voter card', 'identity card'],
-    answer: 'The **EPIC card** (Elector\'s Photo Identity Card) is your official Voter ID issued by ECI. Apply or download it at voterportal.eci.gov.in. If you don\'t have it on Election Day, ECI accepts 12 alternative documents including Aadhaar, PAN, and Passport.',
-    url: 'https://voterportal.eci.gov.in',
+    answer: 'The **EPIC card** (Elector\'s Photo Identity Card) is your official Voter ID issued by ECI. Apply or download it at voters.eci.gov.in. If you don\'t have it on Election Day, ECI accepts 12 alternative documents including Aadhaar, PAN, and Passport.',
+    url: 'https://voters.eci.gov.in',
   },
   {
     patterns: ['evm', 'electronic voting', 'machine', 'how to vote at booth'],
@@ -93,8 +93,8 @@ export const RULES: Array<{ patterns: string[]; answer: string; url?: string }> 
   },
   {
     patterns: ['booth', 'polling station', 'where do i vote', 'polling centre'],
-    answer: 'Find your assigned **polling booth** at voterportal.eci.gov.in by searching your name on the electoral roll — the booth details are shown along with your entry. You must vote only at your assigned booth.',
-    url: 'https://voterportal.eci.gov.in/booth-locator',
+    answer: 'Find your assigned **polling booth** at voters.eci.gov.in by searching your name on the electoral roll — the booth details are shown along with your entry. You must vote only at your assigned booth.',
+    url: 'https://voters.eci.gov.in/booth-locator',
   },
   {
     patterns: ['postal ballot', 'vote from home', 'absentee'],
@@ -113,8 +113,8 @@ export const RULES: Array<{ patterns: string[]; answer: string; url?: string }> 
   },
   {
     patterns: ['nri', 'overseas', 'foreign', 'abroad'],
-    answer: 'NRIs can register as **overseas voters** via **Form 6A** at voterportal.eci.gov.in with a valid Indian passport. However, they must return to India and vote in person at their registered constituency polling booth.',
-    url: 'https://voterportal.eci.gov.in',
+    answer: 'NRIs can register as **overseas voters** via **Form 6A** at voters.eci.gov.in with a valid Indian passport. However, they must return to India and vote in person at their registered constituency polling booth.',
+    url: 'https://voters.eci.gov.in',
   },
   {
     patterns: ['result', 'count', 'winner', 'how results'],

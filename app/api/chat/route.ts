@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
       const rule = matchRule(clean);
       if (rule) {
         return NextResponse.json({
-          message: rule.answer + `\n\n_Verify at [voterportal.eci.gov.in](https://voterportal.eci.gov.in) or call ECI helpline **1950**._`,
+          message: rule.answer + `\n\n_Verify at [voters.eci.gov.in](https://voters.eci.gov.in) or call ECI helpline **1950**._`,
           isAI: false,
           url: rule.url ?? 'https://eci.gov.in',
         });
@@ -94,8 +94,18 @@ export async function POST(req: NextRequest) {
     const result = await generateResponse(fullPrompt, 'votemarg-session');
 
     if (result.blocked || result.error) {
+      let errorMessage = `I couldn't process that safely. Please visit [eci.gov.in](https://eci.gov.in) or call **1950** for official guidance.`;
+      
+      if (result.error) {
+        if (result.error.includes('429')) {
+          errorMessage = `The AI service is currently overwhelmed with requests (Quota Exceeded). Please try the quick links or visit [voters.eci.gov.in](https://voters.eci.gov.in).`;
+        } else {
+          errorMessage = `AI Service Error: ${result.error}. Please use official ECI resources.`;
+        }
+      }
+
       return NextResponse.json({
-        message: `I couldn't process that safely. Please visit [eci.gov.in](https://eci.gov.in) or call **1950** for official guidance.`,
+        message: errorMessage,
         isAI: true,
         url: region.officialElectionUrl,
       });

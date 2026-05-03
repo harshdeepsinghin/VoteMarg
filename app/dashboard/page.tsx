@@ -55,7 +55,7 @@ export default function DashboardPage() {
   ];
 
   const quickLinks = [
-    { icon:'🗳️', title:'Voter Portal',      url:'https://voterportal.eci.gov.in',        id:'ql-portal' },
+    { icon:'🗳️', title:'Voter Portal',      url:'https://voters.eci.gov.in',        id:'ql-portal' },
     { icon:'📍', title:'Find My Booth',     url:region.pollingLocatorUrl,                id:'ql-booth' },
     { icon:'📊', title:'Election Results',  url:'https://results.eci.gov.in',            id:'ql-results' },
     { icon:'📋', title:'Register (Form 6)', url:region.registrationUrl,                  id:'ql-form6' },

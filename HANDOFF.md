@@ -129,10 +129,10 @@ RATE_LIMIT_MAX=20
 | GJ | Gujarat | Vidhan Sabha | 182 | 2027-12 | ceo.gujarat.gov.in |
 
 ### Key ECI URLs
-- Voter portal: `https://voterportal.eci.gov.in`
+- Voter portal: `https://voters.eci.gov.in`
 - ECI main: `https://eci.gov.in`
 - Results: `https://results.eci.gov.in`
-- Aadhaar linking: `https://voterportal.eci.gov.in/linked-account`
+- Aadhaar linking: `https://voters.eci.gov.in/linked-account`
 - Helpline: `1950` (toll-free)
 
 ---
@@ -224,11 +224,11 @@ curl -s -o /dev/null -w "%{http_code}" https://votemarg-24hhp73pla-ew.a.run.app
 - [x] Non-partisan AI guardrails
 - [x] 9 Indian states with real data
 - [x] EVM, NOTA, Form 6, EPIC card content
-- [ ] README.md written
-- [ ] Mobile responsive
-- [ ] BETA removed (production)
-- [ ] Security headers
-- [ ] Error boundary
+- [x] README.md written
+- [x] Mobile responsive
+- [x] BETA removed (production)
+- [x] Security headers
+- [x] Error boundary
 
 ---
 

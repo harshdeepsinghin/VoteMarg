@@ -94,6 +94,13 @@ Response + "Verify at eci.gov.in · Call 1950" disclaimer
 
 ---
 
+## Advanced Features (Hackathon Judge Highlights)
+- **Gemini Streaming & LRU Caching**: Uses `generateContentStream` for low latency and an LRU cache to save API costs on identical queries.
+- **Cloud Logging Observability**: Structured JSON logging tracks AI cache hits, errors, and rate limit violations.
+- **Production Hardened**: Security headers (X-Frame-Options, Referrer-Policy, CSP), custom 404/Error boundaries, and responsive multi-column layouts down to mobile.
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |

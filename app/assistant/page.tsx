@@ -107,7 +107,6 @@ export default function AssistantPage() {
           <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:4}}>
             <span style={{fontSize:20}}>🇮🇳</span>
             <h1 style={{fontSize:'1.5rem',margin:0}}>AI Election Assistant</h1>
-            <span className="badge badge-info" style={{marginLeft:4}}>Beta</span>
           </div>
           <p style={{color:'#6B7280',fontSize:'0.82rem',margin:0}}>
             Powered by Google Gemini · Based on ECI official guidelines · Non-partisan

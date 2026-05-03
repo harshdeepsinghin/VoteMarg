@@ -118,7 +118,7 @@ function buildIndianSteps(
   steps.push({
     id: 'get_epic_card',
     title: 'Get Your EPIC Card (Voter ID)',
-    description: 'Your EPIC (Elector\'s Photo Identity Card) is issued by ECI and is required for identification at the polling booth. Apply online via voterportal.eci.gov.in.',
+    description: 'Your EPIC (Elector\'s Photo Identity Card) is issued by ECI and is required for identification at the polling booth. Apply online via voters.eci.gov.in.',
     category: 'document',
     dueDate: addDays(electionDate, -21),
     urgencyDays: 7,

@@ -171,7 +171,7 @@ export default function HomePage() {
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:20,maxWidth:960,margin:'0 auto'}}>
             {[
               { icon:'🏛️', fact:'India has 543 Lok Sabha constituencies and 4,120 Vidhan Sabha seats across 28 states and 8 UTs.' },
-              { icon:'📱', fact:'You can register to vote, check your name, and find your booth at voterportal.eci.gov.in — completely free.' },
+              { icon:'📱', fact:'You can register to vote, check your name, and find your booth at voters.eci.gov.in — completely free.' },
               { icon:'✊', fact:'NOTA (None of the Above) is an option on every EVM since 2013 — you can reject all candidates without abstaining.' },
             ].map((item,i)=>(
               <motion.div

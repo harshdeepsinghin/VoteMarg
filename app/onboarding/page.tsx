@@ -15,7 +15,7 @@ const INDIAN_STATES = Object.values(regionData)
 
 const STEPS = [
   { id: 'state',         title: 'Where are you voting?',          subtitle: 'Select your state or UT' },
-  { id: 'registered',    title: 'Are you on the Electoral Roll?', subtitle: 'Check at voterportal.eci.gov.in' },
+  { id: 'registered',    title: 'Are you on the Electoral Roll?', subtitle: 'Check at voters.eci.gov.in' },
   { id: 'epic',          title: 'Do you have your EPIC Card?',    subtitle: 'EPIC = Voter ID card issued by ECI' },
   { id: 'experience',    title: 'Is this your first election?',   subtitle: 'We\'ll tailor guidance based on experience' },
   { id: 'accessibility', title: 'Any accessibility needs?',       subtitle: 'We support simplified language and high contrast' },
@@ -100,7 +100,7 @@ export default function OnboardingPage() {
                   <input className="input" style={{paddingLeft:36}} placeholder="Search your state…"
                     value={search} onChange={e=>setSearch(e.target.value)} id="state-search"/>
                 </div>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,maxHeight:280,overflowY:'auto'}}>
+                <div className="state-picker-grid" style={{maxHeight:280,overflowY:'auto',paddingRight:8}}>
                   {filtered.map(s => (
                     <button key={s.code} id={`state-${s.code}`}
                       className={`chip${profile.region===s.code?' selected':''}`}
@@ -124,7 +124,7 @@ export default function OnboardingPage() {
             {step === 1 && (
               <div style={{display:'flex',flexDirection:'column',gap:10}}>
                 {[
-                  {v:true,  id:'reg-y', icon:'✅', label:'Yes, my name is on the electoral roll', sub:"Verified at voterportal.eci.gov.in"},
+                  {v:true,  id:'reg-y', icon:'✅', label:'Yes, my name is on the electoral roll', sub:"Verified at voters.eci.gov.in"},
                   {v:false, id:'reg-n', icon:'❌', label:'No, I\'m not registered yet',           sub:"I need to submit Form 6"},
                   {v:null,  id:'reg-u', icon:'❓', label:'I\'m not sure',                          sub:"I'll help you check"},
                 ].map(o=>(
@@ -138,7 +138,7 @@ export default function OnboardingPage() {
                   </button>
                 ))}
                 <div className="callout-info" style={{marginTop:4,fontSize:'0.8rem'}}>
-                  💡 Check at <a href="https://voterportal.eci.gov.in" target="_blank" rel="noopener noreferrer">voterportal.eci.gov.in</a>
+                  💡 Check at <a href="https://voters.eci.gov.in" target="_blank" rel="noopener noreferrer">voters.eci.gov.in</a>
                 </div>
               </div>
             )}
@@ -148,7 +148,7 @@ export default function OnboardingPage() {
               <div style={{display:'flex',flexDirection:'column',gap:10}}>
                 {[
                   {v:true,  id:'epic-y', icon:'🪪', label:'Yes, I have my EPIC card (Voter ID)', sub:"Card issued by ECI"},
-                  {v:false, id:'epic-n', icon:'📬', label:"No, I don't have it yet",             sub:"Apply at voterportal.eci.gov.in"},
+                  {v:false, id:'epic-n', icon:'📬', label:"No, I don't have it yet",             sub:"Apply at voters.eci.gov.in"},
                 ].map(o=>(
                   <button key={o.id} id={o.id}
                     className={`chip${profile.hasEpicCard===o.v?' selected':''}`}
