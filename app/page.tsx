@@ -113,7 +113,7 @@ export default function HomePage() {
                 <ArrowRight size={18}/>
               </Link>
               <Link href="/learn" className="btn btn-outline btn-lg" id="hero-cta-learn">
-                Learn About Elections
+                Learn About Elections (चुनावों के बारे में जानें)
               </Link>
             </motion.div>
           </motion.div>

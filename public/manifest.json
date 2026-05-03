@@ -1,0 +1,16 @@
+{
+  "name": "VoteMarg",
+  "short_name": "VoteMarg",
+  "description": "India's Smart Election Guide",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F7F3",
+  "theme_color": "#F97316",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

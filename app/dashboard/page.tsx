@@ -8,6 +8,8 @@ import Navbar from '@/components/ui/Navbar';
 import { UserProfile, defaultProfile, stateLabel, stateDescription } from '@/lib/election/stateMachine';
 import { generateTimeline, getNextAction, TimelineStep } from '@/lib/election/timelineEngine';
 import { regionData } from '@/lib/election/regionData';
+import ImpactMetrics from '@/components/ImpactMetrics';
+import ShareButton from '@/components/ShareButton';
 
 const fadeUp = { hidden:{opacity:0,y:20}, show:{opacity:1,y:0} };
 
@@ -210,6 +212,9 @@ export default function DashboardPage() {
             View all {timeline.length} steps <ArrowRight size={14}/>
           </Link>
         )}
+
+        <ImpactMetrics />
+        <ShareButton />
       </main>
     </div>
   );
