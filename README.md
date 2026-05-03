@@ -62,7 +62,7 @@ User message
 RULES engine (instant, zero AI cost)
  — 10+ patterns: EVM, NOTA, Form 6, EPIC, 1950 helpline, MCC, NRI voting
     ↓ (no match)
-Gemini 2.0 Flash (RAG with ECI system context)
+Gemini 3.1 Flash Lite (RAG with ECI system context)
  — Non-partisan system prompt, cites official ECI sources
     ↓
 Response + "Verify at eci.gov.in · Call 1950" disclaimer
@@ -85,7 +85,7 @@ Response + "Verify at eci.gov.in · Call 1950" disclaimer
 
 | Service | How Used |
 |---------|----------|
-| **Gemini 2.0 Flash** | AI assistant — answers voter questions, explains Indian election concepts |
+| **Gemini 3.1 Flash Lite** | AI assistant — answers voter questions, explains Indian election concepts |
 | **Firebase Auth** | Anonymous sign-in — no PII required, no signup friction |
 | **Cloud Firestore** | Persists voter profile + chat history across sessions |
 | **Cloud Run** | Hosts production Next.js app — serverless, scales to zero |
@@ -94,7 +94,7 @@ Response + "Verify at eci.gov.in · Call 1950" disclaimer
 
 ---
 
-## Advanced Features (Hackathon Judge Highlights)
+## Advanced Features
 - **Gemini Streaming & LRU Caching**: Uses `generateContentStream` for low latency and an LRU cache to save API costs on identical queries.
 - **Cloud Logging Observability**: Structured JSON logging tracks AI cache hits, errors, and rate limit violations.
 - **Production Hardened**: Security headers (X-Frame-Options, Referrer-Policy, CSP), custom 404/Error boundaries, and responsive multi-column layouts down to mobile.
@@ -109,7 +109,7 @@ Response + "Verify at eci.gov.in · Call 1950" disclaimer
 | Language | TypeScript |
 | Styling | Vanilla CSS (custom design system, no Tailwind) |
 | Animation | Framer Motion |
-| AI | Google Gemini 2.0 Flash |
+| AI | Google Gemini 3.1 Flash Lite |
 | Auth & DB | Firebase (Anonymous Auth + Firestore) |
 | Hosting | Google Cloud Run |
 | CI/CD | Google Cloud Build |
