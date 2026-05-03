@@ -2,237 +2,232 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Mic, MicOff, AlertTriangle, ExternalLink } from 'lucide-react';
+import { Send, Mic, MicOff, AlertTriangle, RefreshCw, Bot, User } from 'lucide-react';
 import Navbar from '@/components/ui/Navbar';
+import { UserProfile, defaultProfile } from '@/lib/election/stateMachine';
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  url?: string;
+  isAI: boolean;
 }
 
 const QUICK_QUESTIONS = [
-  'How do I register to vote in India?',
-  'What is an EPIC card and how do I get it?',
-  'How does an EVM work?',
+  'How do I register to vote?',
+  'What is an EPIC card?',
   'What is NOTA?',
+  'How does an EVM work?',
+  'What ID can I use at the polling booth?',
+  'What is the Model Code of Conduct?',
   'How do I find my polling booth?',
-  'Can I vote without my Voter ID card?',
-  'What documents does ECI accept at the booth?',
-  'How do I check my name on the electoral roll?',
+  'Can NRIs vote in India?',
 ];
 
+const WELCOME: Message = {
+  id: 'welcome',
+  role: 'assistant',
+  content: '🇮🇳 **Jai Hind! Welcome to VoteMarg AI Assistant.**\n\nI\'m here to answer your questions about Indian elections — voter registration, EPIC cards, EVMs, NOTA, polling booths, and more. All guidance follows official ECI guidelines.\n\n_Ask me anything, or pick a quick question below._',
+  isAI: false,
+};
+
 export default function AssistantPage() {
-  const [messages, setMessages] = useState<Message[]>([{
-    id: 'welcome',
-    role: 'assistant',
-    content: '🇮🇳 Jai Hind! I\'m your Indian election guide. Ask me anything about voter registration (Form 6), EPIC cards, EVMs, NOTA, polling booths, or the ECI process. I\'ll always cite official ECI sources.\n\n**Note:** I don\'t endorse any political party or candidate.',
-  }]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [voiceActive, setVoiceActive] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const voiceRef = useRef<any>(null);
+  const [messages,  setMessages] = useState<Message[]>([WELCOME]);
+  const [input,     setInput]    = useState('');
+  const [loading,   setLoading]  = useState(false);
+  const [listening, setListening]= useState(false);
+  const [profile,   setProfile]  = useState<UserProfile>(defaultProfile());
+  const bottomRef  = useRef<HTMLDivElement>(null);
+  const inputRef   = useRef<HTMLInputElement>(null);
+  const recogRef   = useRef<unknown>(null);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  useEffect(()=>{
+    const p=localStorage.getItem('vm_profile');
+    if(p) setProfile(JSON.parse(p));
+  },[]);
 
-  const sendMessage = async (text: string) => {
-    if (!text.trim()) return;
-    const userMsg: Message = { id: Date.now().toString(), role: 'user', content: text };
-    setMessages(prev => [...prev, userMsg]);
+  useEffect(()=>{
+    bottomRef.current?.scrollIntoView({behavior:'smooth'});
+  },[messages]);
+
+  const send = async (text?: string) => {
+    const q=(text??input).trim();
+    if(!q||loading) return;
     setInput('');
+    const userMsg:Message={id:Date.now()+'u',role:'user',content:q,isAI:false};
+    setMessages(prev=>[...prev,userMsg]);
     setLoading(true);
-
     try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: messages.slice(-10) }),
+      const res=await fetch('/api/chat',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({message:q,profile}),
       });
-      const data = await res.json();
-      setMessages(prev => [...prev, {
-        id: Date.now().toString() + '_a',
-        role: 'assistant',
-        content: data.message ?? 'Sorry, I could not get a response. Try again.',
-        url: data.url,
-      }]);
+      const data=await res.json();
+      setMessages(prev=>[...prev,{id:Date.now()+'a',role:'assistant',content:data.message??data.error??'Sorry, I couldn\'t process that. Please try again.',isAI:data.isAI??false}]);
     } catch {
-      setMessages(prev => [...prev, {
-        id: Date.now().toString() + '_err',
-        role: 'assistant',
-        content: '⚠️ Could not connect. Please check your internet and try again.',
-      }]);
+      setMessages(prev=>[...prev,{id:Date.now()+'e',role:'assistant',content:'Network error. Please check your connection and try again.',isAI:false}]);
     } finally {
       setLoading(false);
+      inputRef.current?.focus();
     }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    sendMessage(input);
   };
 
   const toggleVoice = () => {
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) { alert('Voice input not supported in this browser. Try Chrome.'); return; }
-
-    if (voiceActive) {
-      voiceRef.current?.stop();
-      setVoiceActive(false);
-      return;
-    }
-
-    const recognition = new SR();
-    recognition.lang = 'en-IN';
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.onresult = (e: any) => {
-      const transcript = e.results[0][0].transcript;
-      setInput(transcript);
-      setVoiceActive(false);
-    };
-    recognition.onerror = () => setVoiceActive(false);
-    recognition.onend = () => setVoiceActive(false);
-    voiceRef.current = recognition;
-    recognition.start();
-    setVoiceActive(true);
+    if(listening){(recogRef.current as {stop:()=>void}|null)?.stop();setListening(false);return;}
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any;
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if(!SR){alert('Voice input is not supported in your browser. Please try Chrome.');return;}
+    const r=new SR();
+    r.lang='en-IN'; r.continuous=false; r.interimResults=false;
+    r.onresult=(e: {results:{0:{0:{transcript:string}}}})=>{const t=e.results[0][0].transcript;setInput(t);};
+    r.onend=()=>setListening(false);
+    r.start(); recogRef.current=r; setListening(true);
   };
 
-  const renderContent = (text: string) => {
+  const formatContent = (text: string) => {
     return text
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\n/g, '<br/>');
+      .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+      .replace(/_(.*?)_/g,'<em>$1</em>')
+      .replace(/\n/g,'<br/>')
+      .replace(/\[(.*?)\]\((.*?)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer" style="color:#F97316">$1</a>');
   };
 
   return (
-    <div className="min-h-screen page-gradient flex flex-col">
-      <Navbar />
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 pt-24 pb-4 flex flex-col" id="main-content">
+    <div className="page" style={{paddingTop:80}}>
+      <Navbar/>
+      <main id="main-content" style={{
+        maxWidth:800,margin:'0 auto',padding:'24px 24px 0',
+        display:'flex',flexDirection:'column',height:'calc(100vh - 90px)',
+      }}>
 
         {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-orange-50">
-              🤖
-            </div>
-            <div>
-              <h1 className="font-bold text-gray-900">Election AI Assistant</h1>
-              <p className="text-xs text-gray-500">Powered by Google Gemini · ECI-aligned · Non-partisan</p>
-            </div>
+        <div style={{marginBottom:16,flexShrink:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:4}}>
+            <span style={{fontSize:20}}>🇮🇳</span>
+            <h1 style={{fontSize:'1.5rem',margin:0}}>AI Election Assistant</h1>
+            <span className="badge badge-info" style={{marginLeft:4}}>Beta</span>
           </div>
-        </motion.div>
-
-        {/* Disclaimer */}
-        <div className="warning-box flex items-start gap-2 text-sm text-orange-700 mb-4" role="alert">
-          <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
-          <span>AI responses are for guidance only. Always verify at <a href="https://eci.gov.in" target="_blank" rel="noopener noreferrer" className="underline font-medium">eci.gov.in</a> or call ECI helpline <strong>1950</strong>.</span>
+          <p style={{color:'#6B7280',fontSize:'0.82rem',margin:0}}>
+            Powered by Google Gemini · Based on ECI official guidelines · Non-partisan
+          </p>
         </div>
 
-        {/* Chat messages */}
-        <div
-          className="flex-1 overflow-y-auto space-y-4 mb-4 min-h-0"
-          role="log"
-          aria-live="polite"
-          aria-label="Chat conversation"
-          aria-atomic="false"
-        >
-          {messages.map(msg => (
-            <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div className={msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-assistant'}>
-                <div
-                  className="text-sm leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: renderContent(msg.content) }}
-                />
-                {msg.url && (
-                  <a
-                    href={msg.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 mt-2 text-xs underline opacity-75"
-                    aria-label={`Verify at ${msg.url}`}
-                  >
-                    <ExternalLink size={10} aria-hidden="true" />
-                    Verify at official ECI source
-                  </a>
+        {/* Disclaimer */}
+        <div className="callout-warning" style={{marginBottom:14,flexShrink:0,display:'flex',gap:10,alignItems:'flex-start',fontSize:'0.8rem'}}>
+          <AlertTriangle size={14} style={{flexShrink:0,marginTop:2}}/>
+          <span>Always verify important information at <a href="https://eci.gov.in" target="_blank" rel="noopener noreferrer" style={{fontWeight:700}}>eci.gov.in</a> or call ECI helpline <strong>1950</strong>. This assistant does not store any personal information.</span>
+        </div>
+
+        {/* Messages */}
+        <div style={{
+          flex:1,overflowY:'auto',marginBottom:14,
+          display:'flex',flexDirection:'column',gap:14,paddingRight:4,
+        }} role="log" aria-live="polite" aria-label="Conversation">
+          <AnimatePresence initial={false}>
+            {messages.map(msg=>(
+              <motion.div key={msg.id}
+                initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:0.2}}
+                style={{display:'flex',justifyContent:msg.role==='user'?'flex-end':'flex-start',gap:10,alignItems:'flex-end'}}>
+                {msg.role==='assistant' && (
+                  <div style={{width:30,height:30,borderRadius:999,background:'#FFF7ED',border:'1px solid #FFEDD5',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,marginBottom:2}}>
+                    <Bot size={14} style={{color:'#F97316'}}/>
+                  </div>
                 )}
-              </div>
-            </motion.div>
-          ))}
+                <div
+                  className={msg.role==='user'?'bubble-user':'bubble-bot'}
+                  dangerouslySetInnerHTML={{__html:formatContent(msg.content)}}
+                  style={{maxWidth:'80%'}}
+                />
+                {msg.role==='user' && (
+                  <div style={{width:28,height:28,borderRadius:999,background:'#F97316',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,marginBottom:2}}>
+                    <User size={13} style={{color:'#fff'}}/>
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </AnimatePresence>
 
           {loading && (
-            <div className="flex justify-start" aria-live="polite" aria-label="Assistant is typing">
-              <div className="chat-bubble-assistant flex items-center gap-2">
-                <div className="flex gap-1">
-                  {[0, 1, 2].map(i => (
-                    <motion.div key={i} className="w-1.5 h-1.5 rounded-full bg-gray-400"
-                      animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.9, delay: i * 0.2 }} />
-                  ))}
-                </div>
-                <span className="text-xs text-gray-500">Thinking...</span>
+            <motion.div initial={{opacity:0}} animate={{opacity:1}}
+              style={{display:'flex',gap:10,alignItems:'flex-end'}}>
+              <div style={{width:30,height:30,borderRadius:999,background:'#FFF7ED',border:'1px solid #FFEDD5',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                <Bot size={14} style={{color:'#F97316'}}/>
               </div>
-            </div>
+              <div className="bubble-bot" style={{display:'flex',gap:5,alignItems:'center',padding:'12px 16px'}}>
+                {[0,1,2].map(i=>(
+                  <span key={i} style={{
+                    width:7,height:7,borderRadius:999,background:'#D1D5DB',
+                    animation:`bounce 1s ease ${i*0.15}s infinite`,display:'inline-block',
+                  }}/>
+                ))}
+              </div>
+            </motion.div>
           )}
-          <div ref={bottomRef} />
+          <div ref={bottomRef}/>
         </div>
 
         {/* Quick questions */}
-        <div className="flex gap-2 flex-wrap mb-3" role="list" aria-label="Quick question suggestions">
-          {QUICK_QUESTIONS.slice(0, 4).map((q, i) => (
-            <button
-              key={i}
-              onClick={() => sendMessage(q)}
-              disabled={loading}
-              role="listitem"
-              className="text-xs px-3 py-1.5 rounded-lg border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 transition-all disabled:opacity-40"
-              aria-label={`Ask: ${q}`}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
+        {messages.length<=2 && (
+          <div style={{flexShrink:0,marginBottom:10}}>
+            <p style={{fontSize:'0.75rem',color:'#9CA3AF',marginBottom:8,fontWeight:600,textTransform:'uppercase',letterSpacing:'0.05em'}}>Quick questions</p>
+            <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+              {QUICK_QUESTIONS.map((q,i)=>(
+                <button key={i} onClick={()=>send(q)}
+                  style={{
+                    padding:'6px 12px',borderRadius:999,fontSize:'0.78rem',fontWeight:500,
+                    border:'1px solid #E5E7EB',background:'#fff',color:'#374151',
+                    cursor:'pointer',transition:'all 0.15s ease',fontFamily:'inherit',
+                  }}
+                  onMouseOver={e=>{(e.target as HTMLButtonElement).style.borderColor='#F97316';(e.target as HTMLButtonElement).style.color='#F97316';}}
+                  onMouseOut={e=>{(e.target as HTMLButtonElement).style.borderColor='#E5E7EB';(e.target as HTMLButtonElement).style.color='#374151';}}
+                >{q}</button>
+              ))}
+            </div>
+          </div>
+        )}
 
-        {/* Input */}
-        <form onSubmit={handleSubmit} className="flex items-center gap-2" aria-label="Chat input">
-          <button
-            type="button"
-            onClick={toggleVoice}
-            className={`p-3 rounded-xl border transition-all shrink-0 ${voiceActive ? 'bg-red-50 border-red-300 text-red-600' : 'bg-white border-gray-200 text-gray-500 hover:border-orange-300 hover:text-orange-600'}`}
-            aria-label={voiceActive ? 'Stop voice input' : 'Start voice input'}
-            id="btn-voice"
-          >
-            {voiceActive ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
-          </button>
+        {/* Input bar */}
+        <div className="card" style={{flexShrink:0,padding:'10px 12px',marginBottom:16,display:'flex',gap:8,alignItems:'center'}}>
           <input
             ref={inputRef}
-            type="text"
             value={input}
-            onChange={e => setInput(e.target.value)}
-            placeholder="पूछें — Ask about Indian elections..."
-            className="vm-input flex-1"
-            aria-label="Type your election question"
-            disabled={loading}
+            onChange={e=>setInput(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}}
+            placeholder="Ask about voter registration, EPIC card, EVM, NOTA…"
             id="chat-input"
-            maxLength={500}
+            aria-label="Ask a question about Indian elections"
+            style={{
+              flex:1,border:'none',outline:'none',background:'transparent',
+              fontSize:'0.9rem',color:'#111827',fontFamily:'inherit',
+            }}
           />
-          <button
-            type="submit"
-            disabled={!input.trim() || loading}
-            className="btn-primary p-3 disabled:opacity-40 shrink-0"
-            aria-label="Send message"
-            id="btn-send"
-          >
-            <Send size={16} aria-hidden="true" />
+          <button onClick={toggleVoice} id="btn-voice"
+            aria-label={listening?'Stop voice input':'Start voice input'}
+            style={{padding:7,borderRadius:'var(--r-md)',border:`1px solid ${listening?'#F97316':'#E5E7EB'}`,
+              background:listening?'#FFF7ED':'transparent',cursor:'pointer',
+              color:listening?'#F97316':'#9CA3AF',transition:'all 0.15s ease',}}>
+            {listening?<MicOff size={16}/>:<Mic size={16}/>}
           </button>
-        </form>
+          {messages.length>1 && (
+            <button onClick={()=>setMessages([WELCOME])} id="btn-reset"
+              aria-label="Clear conversation"
+              style={{padding:7,borderRadius:'var(--r-md)',border:'1px solid #E5E7EB',background:'transparent',cursor:'pointer',color:'#9CA3AF',transition:'all 0.15s ease',}}>
+              <RefreshCw size={14}/>
+            </button>
+          )}
+          <button onClick={()=>send()} disabled={!input.trim()||loading} id="btn-send"
+            aria-label="Send message"
+            className="btn btn-primary btn-sm"
+            style={{opacity:!input.trim()||loading?0.4:1,padding:'8px 14px'}}>
+            <Send size={14}/>
+          </button>
+        </div>
+
+        <style>{`
+          @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+        `}</style>
       </main>
     </div>
   );
