@@ -15,21 +15,31 @@ steps:
 
   # Deploy to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
-    entrypoint: 'gcloud'
+    entrypoint: 'bash'
     args:
-      - 'run'
-      - 'deploy'
-      - 'votemarg'
-      - '--image=europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/votemarg:$COMMIT_SHA'
-      - '--region=europe-west1'
-      - '--platform=managed'
-      - '--allow-unauthenticated'
-      - '--memory=512Mi'
-      - '--cpu=1'
-      - '--min-instances=0'
-      - '--max-instances=5'
-      - '--env-vars-file=.env.local'
-      - '--project=$PROJECT_ID'
+      - '-c'
+      - |
+        # Convert .env.local to env.yaml for gcloud run deploy
+        echo "" > env.yaml
+        while IFS= read -r line; do
+          if [[ -n "$line" && "$line" != \#* ]]; then
+            key=$(echo "$line" | cut -d= -f1)
+            val=$(echo "$line" | cut -d= -f2-)
+            echo "$key: \"$val\"" >> env.yaml
+          fi
+        done < .env.local
+        
+        gcloud run deploy votemarg \
+          --image=europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/votemarg:$COMMIT_SHA \
+          --region=europe-west1 \
+          --platform=managed \
+          --allow-unauthenticated \
+          --memory=512Mi \
+          --cpu=1 \
+          --min-instances=0 \
+          --max-instances=5 \
+          --env-vars-file=env.yaml \
+          --project=$PROJECT_ID
 
 images:
   - 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/votemarg:$COMMIT_SHA'
