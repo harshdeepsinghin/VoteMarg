@@ -1,13 +1,20 @@
 /**
- * Chat API Route
+ * VoteMarg Chat API Route
  * POST /api/chat
- * Rules engine runs first. Gemini is only called for freeform questions.
- * Rate-limited, output sanitized, AI label enforced.
+ * Rules engine first (no AI cost). Gemini only for freeform queries.
+ * Based on Indian Election Commission (ECI) guidelines.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { generateResponse } from '@/lib/gemini/client';
-import { answerQuestion, explainConcept, generateQuiz, summarize30Seconds } from '@/lib/gemini/prompts';
+import {
+  RULES,
+  SYSTEM_PROMPT,
+  buildContextPrompt,
+  buildQuestionPrompt,
+  buildExplainPrompt,
+  buildSummaryPrompt,
+} from '@/lib/gemini/prompts';
 import { regionData } from '@/lib/election/regionData';
 import { defaultProfile } from '@/lib/election/stateMachine';
 
@@ -15,24 +22,18 @@ export const runtime = 'nodejs';
 
 interface ChatRequest {
   message: string;
-  sessionId: string;
-  profile?: Partial<typeof defaultProfile extends () => infer R ? R : never>;
-  action?: 'question' | 'explain' | 'quiz' | 'summarize';
+  history?: Array<{ role: string; content: string }>;
+  profile?: Partial<ReturnType<typeof defaultProfile>>;
+  action?: 'question' | 'explain' | 'summary';
   term?: string;
 }
 
-// Simple rule-based responses (no AI needed)
-const RULE_RESPONSES: Record<string, string> = {
-  'what is voting': 'Voting is how citizens choose their elected representatives. In the US, you can vote in federal, state, and local elections. 🗳️',
-  'when is election day': 'The next major US election is November 3, 2026. Check your state\'s official website for local election dates.',
-  'how do i register': 'You can register at vote.gov — it\'s free and takes about 5 minutes. Many states also allow same-day registration at polling places.',
-  'what id do i need': 'ID requirements vary by state. Some states require a photo ID; others accept alternatives. Check your state election website for the exact requirements.',
-};
-
-function matchRuleResponse(message: string): string | null {
-  const lower = message.toLowerCase().trim();
-  for (const [key, value] of Object.entries(RULE_RESPONSES)) {
-    if (lower.includes(key)) return value;
+function matchRule(message: string): { answer: string; url?: string } | null {
+  const lower = message.toLowerCase();
+  for (const rule of RULES) {
+    if (rule.patterns.some(p => lower.includes(p))) {
+      return { answer: rule.answer, url: rule.url };
+    }
   }
   return null;
 }
@@ -40,81 +41,73 @@ function matchRuleResponse(message: string): string | null {
 export async function POST(req: NextRequest) {
   try {
     const body: ChatRequest = await req.json();
-    const { message, sessionId, profile, action, term } = body;
+    const { message, profile, action, term } = body;
 
-    if (!message || !sessionId) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    if (!message || typeof message !== 'string') {
+      return NextResponse.json({ error: 'Missing message' }, { status: 400 });
     }
 
-    // Input validation
-    if (message.length > 1000) {
-      return NextResponse.json({ error: 'Message too long' }, { status: 400 });
+    if (message.length > 500) {
+      return NextResponse.json({ error: 'Message too long (max 500 chars)' }, { status: 400 });
     }
 
-    // Sanitize input
-    const cleanMessage = message.replace(/<[^>]*>/g, '').trim();
-
-    // Try rule-based response first (no AI cost)
-    const ruleResponse = matchRuleResponse(cleanMessage);
-    if (ruleResponse) {
-      return NextResponse.json({
-        response: ruleResponse,
-        isAI: false,
-        sourceUrl: 'https://vote.gov',
-      });
-    }
-
-    // Build context
+    const clean = message.replace(/<[^>]*>/g, '').trim();
     const userProfile = { ...defaultProfile(), ...profile };
-    const regionCode = userProfile.region ?? 'DEFAULT';
-    const region = regionData[regionCode] ?? regionData['DEFAULT'];
+    const region = regionData[userProfile.region ?? 'DEFAULT'] ?? regionData['DEFAULT'];
 
-    // Build appropriate prompt based on action
+    // 1. Rules engine — instant, no AI cost
+    if (action !== 'explain' && action !== 'summary') {
+      const rule = matchRule(clean);
+      if (rule) {
+        return NextResponse.json({
+          message: rule.answer + `\n\n_Verify at [voterportal.eci.gov.in](https://voterportal.eci.gov.in) or call ECI helpline **1950**._`,
+          isAI: false,
+          url: rule.url ?? 'https://eci.gov.in',
+        });
+      }
+    }
+
+    // 2. Build Gemini prompt
+    const ctx = buildContextPrompt({
+      region: userProfile.region,
+      isRegistered: userProfile.isRegistered,
+      hasEpicCard: userProfile.hasEpicCard,
+      isFirstTimeVoter: userProfile.isFirstTimeVoter,
+      constituencyType: userProfile.constituencyType,
+    });
+
     let prompt: string;
     switch (action) {
       case 'explain':
-        prompt = explainConcept(term ?? cleanMessage, userProfile.mode === 'simple');
+        prompt = buildExplainPrompt(term ?? clean);
         break;
-      case 'quiz':
-        prompt = generateQuiz(region, cleanMessage);
-        break;
-      case 'summarize':
-        prompt = summarize30Seconds(region, userProfile);
+      case 'summary':
+        prompt = buildSummaryPrompt(ctx);
         break;
       default:
-        prompt = answerQuestion(cleanMessage, userProfile, region);
+        prompt = buildQuestionPrompt(clean, ctx);
     }
 
-    // Call Gemini
-    const result = await generateResponse(prompt, sessionId);
+    const fullPrompt = `${SYSTEM_PROMPT}\n\n${prompt}`;
 
-    if (result.blocked) {
+    // 3. Call Gemini
+    const result = await generateResponse(fullPrompt, 'votemarg-session');
+
+    if (result.blocked || result.error) {
       return NextResponse.json({
-        response: result.error ?? "I couldn't process that safely. Please rephrase your question.",
+        message: `I couldn't process that safely. Please visit [eci.gov.in](https://eci.gov.in) or call **1950** for official guidance.`,
         isAI: true,
-        blocked: true,
-        sourceUrl: region.officialElectionUrl,
-      });
-    }
-
-    if (result.error) {
-      return NextResponse.json({
-        response: `I'm having trouble right now. Please visit ${region.officialElectionUrl} for official information.`,
-        isAI: false,
-        error: true,
-        sourceUrl: region.officialElectionUrl,
+        url: region.officialElectionUrl,
       });
     }
 
     return NextResponse.json({
-      response: result.text,
+      message: (result.text ?? '') + `\n\n_⚠️ Always verify at [eci.gov.in](https://eci.gov.in) or call ECI helpline **1950**._`,
       isAI: true,
-      sourceUrl: region.officialElectionUrl,
+      url: region.officialElectionUrl,
     });
+
   } catch {
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

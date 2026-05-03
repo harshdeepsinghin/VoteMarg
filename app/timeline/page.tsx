@@ -2,68 +2,65 @@
 
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, CheckCircle2, AlertTriangle, Calendar, ExternalLink } from 'lucide-react';
+import { ExternalLink, CheckCircle2, Clock, AlertTriangle, Calendar, Info } from 'lucide-react';
 import Navbar from '@/components/ui/Navbar';
-import { UserProfile, defaultProfile } from '@/lib/election/stateMachine';
-import { generateTimeline, TimelineStep } from '@/lib/election/timelineEngine';
+import { generateTimeline, TimelineStep, getNextAction } from '@/lib/election/timelineEngine';
 import { regionData } from '@/lib/election/regionData';
+import { UserProfile, defaultProfile } from '@/lib/election/stateMachine';
+
+const STATUS_META: Record<string, { label: string; color: string; css: string }> = {
+  urgent:    { label: 'Urgent',    color: '#EF4444', css: 'status-urgent' },
+  active:    { label: 'To Do',     color: '#FF6B00', css: 'status-active' },
+  completed: { label: 'Done',      color: '#138808', css: 'status-completed' },
+  upcoming:  { label: 'Upcoming',  color: '#9CA3AF', css: 'status-upcoming' },
+  missed:    { label: 'Missed',    color: '#6B7280', css: 'status-missed' },
+};
 
 export default function TimelinePage() {
   const [profile, setProfile] = useState<UserProfile>(defaultProfile());
+  const [completed, setCompleted] = useState<string[]>([]);
   const [timeline, setTimeline] = useState<TimelineStep[]>([]);
-  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
 
   useEffect(() => {
-    const stored = localStorage.getItem('vm_profile');
-    if (stored) setProfile(JSON.parse(stored));
-    const storedCompleted = localStorage.getItem('vm_completed');
-    if (storedCompleted) setCompletedSteps(JSON.parse(storedCompleted));
+    const p = localStorage.getItem('vm_profile');
+    const c = localStorage.getItem('vm_completed');
+    if (p) setProfile(JSON.parse(p));
+    if (c) setCompleted(JSON.parse(c));
   }, []);
 
   useEffect(() => {
     if (profile.region) {
-      const steps = generateTimeline({
+      setTimeline(generateTimeline({
         regionCode: profile.region,
         isRegistered: profile.isRegistered ?? false,
         isFirstTimeVoter: profile.isFirstTimeVoter ?? true,
-        completedStepIds: completedSteps,
-      });
-      setTimeline(steps);
+        hasEpicCard: profile.hasEpicCard ?? false,
+        completedStepIds: completed,
+      }));
     }
-  }, [profile, completedSteps]);
+  }, [profile, completed]);
 
-  const region = regionData[profile.region ?? 'DEFAULT'] ?? regionData['DEFAULT'];
-
-  const markComplete = (stepId: string) => {
-    const updated = [...new Set([...completedSteps, stepId])];
-    setCompletedSteps(updated);
+  const markDone = (id: string) => {
+    const updated = Array.from(new Set([...completed, id]));
+    setCompleted(updated);
     localStorage.setItem('vm_completed', JSON.stringify(updated));
   };
 
-  const addToCalendar = (step: TimelineStep) => {
-    if (!step.dueDate) return;
-    const title = encodeURIComponent(`VoteMarg: ${step.title}`);
-    const details = encodeURIComponent(step.description);
-    const d = step.dueDate;
-    const date = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-    const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&dates=${date}/${date}`;
-    window.open(url, '_blank', 'noopener noreferrer');
-  };
+  const region = regionData[profile.region ?? 'DEFAULT'] ?? regionData['DEFAULT'];
+  const electionDate = new Date(region.nextElectionDate);
+  const daysLeft = Math.max(0, Math.round((electionDate.getTime() - Date.now()) / 86400000));
+  const nextAction = getNextAction(timeline);
 
-  const statusColor = {
-    completed: 'border-emerald-500/40 bg-emerald-500/5',
-    urgent: 'border-red-500/40 bg-red-500/5',
-    active: 'border-indigo-500/40 bg-indigo-500/5',
-    upcoming: 'border-vm bg-vm-card',
-    missed: 'border-vm bg-vm-card opacity-50',
-  };
-
-  const dotColor = {
-    completed: 'bg-emerald-500',
-    urgent: 'bg-red-500 animate-pulse',
-    active: 'bg-indigo-500',
-    upcoming: 'bg-vm-subtle',
-    missed: 'bg-vm-subtle',
+  const calendarUrl = (step: TimelineStep) => {
+    if (!step.dueDate) return null;
+    const dateStr = step.dueDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: `[VoteMarg] ${step.title}`,
+      dates: `${dateStr}/${dateStr}`,
+      details: `${step.description}\n\nSource: voterportal.eci.gov.in`,
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
   };
 
   return (
@@ -72,104 +69,145 @@ export default function TimelinePage() {
       <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-16" id="main-content">
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Election Timeline</h1>
-          <p className="text-vm-muted">
-            Your personalized deadlines for {region.name} — Election Day:{' '}
-            <strong className="text-white">{new Date(region.nextElectionDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong>
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-2xl" aria-hidden="true">🇮🇳</span>
+            <h1 className="text-2xl font-bold text-gray-900">Your Election Timeline</h1>
+          </div>
+          <p className="text-gray-500 text-sm">
+            {region.name} · {region.typeOfElection} · Election on {electionDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
         </motion.div>
 
-        {/* Timeline */}
-        <div className="relative" role="list" aria-label="Election timeline steps">
-          {/* Vertical line */}
-          <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-gradient-to-b from-indigo-500/50 via-indigo-500/20 to-transparent" aria-hidden="true" />
+        {/* Election countdown */}
+        <div className="vm-card p-5 mb-6 flex items-center gap-4">
+          <div className="w-14 h-14 rounded-xl flex flex-col items-center justify-center shrink-0" style={{ background: 'var(--saffron-pale)' }}>
+            <span className="text-lg font-black" style={{ color: 'var(--saffron)' }}>{daysLeft > 999 ? '999+' : daysLeft}</span>
+            <span className="text-xs text-gray-500">days left</span>
+          </div>
+          <div>
+            <p className="font-semibold text-gray-900">
+              {region.typeOfElection} Election — {region.name}
+            </p>
+            <p className="text-sm text-gray-500">
+              {electionDate.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {region.pollHours}
+            </p>
+          </div>
+        </div>
 
-          <div className="space-y-4">
-            {timeline.map((step, i) => (
-              <motion.div
-                key={step.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.08 }}
-                className="relative pl-14"
-                role="listitem"
-                aria-label={`${step.title}, status: ${step.status}${step.dueDate ? `, due ${step.dueDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : ''}`}
-              >
-                {/* Dot */}
-                <div className={`absolute left-3.5 top-5 w-3 h-3 rounded-full ${dotColor[step.status]} ring-2 ring-offset-2 ring-offset-vm-bg ring-opacity-50 ${
-                  step.status === 'completed' ? 'ring-emerald-500' : step.status === 'urgent' ? 'ring-red-500' : 'ring-indigo-500'
-                }`} aria-hidden="true" />
+        {/* Next action */}
+        {nextAction && (
+          <div className="warning-box mb-6 flex items-start gap-3">
+            <AlertTriangle size={16} style={{ color: 'var(--saffron)' }} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-orange-800 text-sm">Next Step: {nextAction.title}</p>
+              <p className="text-xs text-orange-700 mt-0.5">{nextAction.description.split('.')[0]}.</p>
+            </div>
+          </div>
+        )}
 
-                <div className={`vm-card p-5 border ${statusColor[step.status] ?? 'border-vm'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3 flex-1">
-                      <span className="text-2xl" aria-hidden="true">{step.icon}</span>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <h2 className="font-semibold text-white">{step.title}</h2>
-                          {step.status === 'urgent' && (
-                            <span className="badge badge-urgent">
-                              <AlertTriangle size={10} aria-hidden="true" />
-                              Urgent
-                            </span>
-                          )}
-                          {step.status === 'completed' && (
-                            <span className="badge badge-completed">
-                              <CheckCircle2 size={10} aria-hidden="true" />
-                              Done
-                            </span>
-                          )}
+        {/* ECI tip */}
+        <div className="info-box mb-6 flex items-start gap-2 text-sm text-blue-700">
+          <Info size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <span>All registration and EPIC card steps link to official ECI portals. Verify dates at <a href="https://eci.gov.in" target="_blank" rel="noopener noreferrer" className="underline font-medium">eci.gov.in</a> or call <strong>1950</strong>.</span>
+        </div>
+
+        {/* Timeline list */}
+        {timeline.length === 0 ? (
+          <div className="vm-card p-10 text-center text-gray-500">
+            <div className="text-3xl mb-3" aria-hidden="true">🗺️</div>
+            <p className="font-medium">Complete onboarding to see your personalised timeline.</p>
+            <a href="/onboarding" className="btn-primary inline-flex mt-4">Go to Onboarding</a>
+          </div>
+        ) : (
+          <ol className="relative space-y-4" aria-label="Election timeline">
+            {timeline.map((step, i) => {
+              const meta = STATUS_META[step.status] ?? STATUS_META.upcoming;
+              const cal = calendarUrl(step);
+              return (
+                <motion.li
+                  key={step.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.07 }}
+                  className={`vm-card p-5 ${meta.css}`}
+                  aria-label={`${step.title} — ${meta.label}`}
+                >
+                  <div className="flex items-start gap-4">
+                    {/* Icon */}
+                    <div className="text-2xl shrink-0 mt-0.5" aria-hidden="true">{step.icon}</div>
+
+                    {/* Content */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <h2 className="font-bold text-gray-900 text-sm">{step.title}</h2>
+                        <span className={`badge ${step.status === 'completed' ? 'badge-completed' : step.status === 'urgent' ? 'badge-urgent' : 'badge-info'}`}>
+                          {meta.label}
+                        </span>
+                        {!step.isRequired && (
+                          <span className="text-xs text-gray-400">Optional</span>
+                        )}
+                      </div>
+
+                      <p className="text-sm text-gray-600 mb-2 leading-relaxed">{step.description}</p>
+
+                      {step.hindiLabel && (
+                        <p className="text-xs text-gray-400 mb-2">{step.hindiLabel}</p>
+                      )}
+
+                      {step.dueDate && (
+                        <div className="flex items-center gap-1 text-xs text-gray-500 mb-2">
+                          <Clock size={11} aria-hidden="true" />
+                          Due by {step.dueDate.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
                         </div>
-                        <p className="text-sm text-vm-muted">{step.description}</p>
-                        {step.dueDate && (
-                          <div className="flex items-center gap-1 mt-2 text-xs text-vm-subtle">
-                            <Clock size={10} aria-hidden="true" />
-                            {step.dueDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-                          </div>
+                      )}
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {step.actionUrl && (
+                          <a
+                            href={step.actionUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-primary text-xs py-1.5 px-3"
+                            aria-label={`${step.actionLabel} — opens ECI site`}
+                            id={`timeline-action-${step.id}`}
+                          >
+                            {step.actionLabel}
+                            <ExternalLink size={10} aria-hidden="true" />
+                          </a>
+                        )}
+                        {cal && step.status !== 'completed' && (
+                          <a
+                            href={cal}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-ghost text-xs py-1.5"
+                            aria-label="Add reminder to Google Calendar"
+                            id={`calendar-${step.id}`}
+                          >
+                            <Calendar size={11} aria-hidden="true" />
+                            Add Reminder
+                          </a>
+                        )}
+                        {step.status !== 'completed' && (
+                          <button
+                            onClick={() => markDone(step.id)}
+                            className="btn-ghost text-xs py-1.5 text-green-700 hover:bg-green-50"
+                            aria-label={`Mark "${step.title}" as done`}
+                            id={`mark-done-${step.id}`}
+                          >
+                            <CheckCircle2 size={11} aria-hidden="true" />
+                            Mark Done
+                          </button>
                         )}
                       </div>
                     </div>
                   </div>
-
-                  {step.status !== 'completed' && step.status !== 'missed' && (
-                    <div className="flex flex-wrap gap-2 mt-4">
-                      {step.actionUrl && (
-                        <a
-                          href={step.actionUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-primary text-xs py-2 px-4"
-                          aria-label={`${step.actionLabel} — opens in new tab`}
-                        >
-                          {step.actionLabel}
-                          <ExternalLink size={12} aria-hidden="true" />
-                        </a>
-                      )}
-                      {step.dueDate && (
-                        <button
-                          onClick={() => addToCalendar(step)}
-                          className="btn-secondary text-xs py-2 px-4 flex items-center gap-1"
-                          aria-label={`Add "${step.title}" to Google Calendar`}
-                        >
-                          <Calendar size={12} aria-hidden="true" />
-                          Add Reminder
-                        </button>
-                      )}
-                      <button
-                        onClick={() => markComplete(step.id)}
-                        className="btn-ghost text-xs py-2 px-4 flex items-center gap-1 text-emerald-400"
-                        aria-label={`Mark "${step.title}" as complete`}
-                      >
-                        <CheckCircle2 size={12} aria-hidden="true" />
-                        Mark Done
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
+                </motion.li>
+              );
+            })}
+          </ol>
+        )}
       </main>
     </div>
   );

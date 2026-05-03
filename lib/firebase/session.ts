@@ -116,9 +116,12 @@ export async function appendChatMessage(uid: string, message: ChatMessage): Prom
 
 /**
  * Mark a timeline step as completed.
+ * Stored as a separate field in Firestore, not on UserProfile.
  */
 export async function markStepCompleted(uid: string, stepId: string): Promise<void> {
-  const session = await loadSession(uid);
-  const completed = [...new Set([...session.profile.completedSteps, stepId])];
-  await saveProfile(uid, { ...session.profile, completedSteps: completed });
+  const ref = doc(db, 'sessions', uid);
+  const snap = await getDoc(ref);
+  const existing: string[] = snap.exists() ? (snap.data().completedStepIds ?? []) : [];
+  const completed = Array.from(new Set([...existing, stepId]));
+  await updateDoc(ref, { completedStepIds: completed, updatedAt: serverTimestamp() });
 }
