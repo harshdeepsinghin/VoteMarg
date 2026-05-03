@@ -25,7 +25,7 @@ It guides voters through the Indian electoral process step-by-step.
 | Language | TypeScript |
 | Styling | Vanilla CSS ONLY — `app/globals.css` — NO Tailwind |
 | Animation | Framer Motion (`initial/animate` — NOT `whileInView`) |
-| AI | Google Gemini (`lib/gemini/client.ts`, model: `gemini-2.0-flash`) |
+| AI | Google Gemini (`lib/gemini/client.ts`, model: `gemini-3.1-flash-lite-preview`) |
 | Auth/DB | Firebase anonymous auth + Firestore (`lib/firebase/`) |
 | Deploy | Google Cloud Run via Cloud Build (`cloudbuild.yaml`) |
 | Tests | Jest — 53 unit tests in `tests/unit/` |
@@ -97,7 +97,7 @@ components/ui/
 ```bash
 # Required in .env.local (see .env.local.example)
 GEMINI_API_KEY=             # Google AI Studio — aistudio.google.com
-GEMINI_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-3.1-flash-lite-preview
 
 NEXT_PUBLIC_FIREBASE_API_KEY=
 NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=

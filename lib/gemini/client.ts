@@ -7,7 +7,7 @@
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 
 const API_KEY = process.env.GEMINI_API_KEY ?? '';
-const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.0-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.1-flash-lite-preview';
 
 let _client: GoogleGenerativeAI | null = null;
 
@@ -67,14 +67,14 @@ function checkRateLimit(sessionId: string): boolean {
   if (recent.length >= RATE_LIMIT) return false;
   recent.push(now);
   rateLimiter.set(sessionId, recent);
-  
+
   // Cleanup old rate limit entries periodically
   if (rateLimiter.size > 1000) {
     for (const [key, val] of rateLimiter.entries()) {
       if (val.every(t => now - t >= RATE_WINDOW)) rateLimiter.delete(key);
     }
   }
-  
+
   return true;
 }
 
@@ -122,11 +122,11 @@ export async function generateResponse(
 
     const result = await model.generateContentStream(prompt);
     let fullText = '';
-    
+
     for await (const chunk of result.stream) {
       fullText += chunk.text();
     }
-    
+
     const response = await result.response;
 
     if (!response.candidates || response.candidates.length === 0) {
@@ -137,7 +137,7 @@ export async function generateResponse(
     const res: GeminiResponse = { text: sanitizeOutput(fullText), blocked: false };
     responseCache.set(prompt, res);
     logEvent('INFO', 'Gemini AI response complete', { sessionId, length: fullText.length });
-    
+
     return res;
   } catch (err: unknown) {
     if (retries > 0) {
